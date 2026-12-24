@@ -59,3 +59,9 @@ def test_a_cache_chooses_the_same_tokens_and_adds_no_error_of_its_own(models, ca
 def test_greedy_text_is_the_text_of_hugging_face(models):
     model, reference, _ = models
     assert not sum(r["errors"] for r in written_text(model, reference, Text(hub.fetch() / "tokenizer.json"), 32))
+
+
+def test_the_second_example_of_the_readme_prints_what_the_page_says():
+    from tests.test_readme import EXAMPLES, check
+
+    check(EXAMPLES[1])

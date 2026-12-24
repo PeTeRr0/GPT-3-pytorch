@@ -1,0 +1,11 @@
+{
+  "figures": {
+    "time.png": "a80e307d86ff0bb8f57baaa6c2b39f085e70316c28a81847b51fe3638dfe5ab6",
+    "throughput.png": "98444a5ac966bca127f60be3db334109f7a06e2785251bf733f47a3fae0e95c1",
+    "memory.png": "8fc09175300312e540d9f7898879515d0a902a969cd67f67958ff39652645601"
+  },
+  "drawn_from": {
+    "latency.jsonl": "ef735fba95ef7ffc6b004da3c8f157085c2ec4d968509b31f9d35a1cb087e000",
+    "memory.json": "ccd1c4eaf1707b98ee8dad7fe53cb3b7ddea385b0543960faf8d10a97489ac7a"
+  }
+}

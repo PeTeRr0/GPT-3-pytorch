@@ -55,10 +55,30 @@ jobs:
       - name: Install the versions the results were made with
         run: |
           if [ "$RUNNER_OS" = Linux ]; then pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.16.0"; fi
-          pip install -c constraints.txt -e ".[checkpoint,reference,report,test]" ruff
+          pip install -c constraints.txt -e ".[checkpoint,reference,report,test]" ruff # constraints.txt fixes ruff as well
       - name: Nothing may be skipped for a missing package
         run: python -c "import matplotlib, safetensors, tokenizers, transformers"
       - name: Lint
         run: ruff check
       - name: Test
         run: python -m pytest -q
+      - name: The audit of the original code still runs
+        run: python tools/audit_original.py
+
+  readme:
+    # The README's install command, with the newest version of every package. The job above keeps versions fixed.
+    name: README installation and first example (newest versions)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install as the README says
+        run: pip install -e ".[checkpoint]"
+      - name: Run the example that needs no download
+        run: |
+          pip install "pytest<10"
+          pip list
+          python -m pytest -q tests/test_readme.py
