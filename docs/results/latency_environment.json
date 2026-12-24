@@ -1,0 +1,39 @@
+{
+  "environment": {
+    "system": "Darwin arm64",
+    "python": "3.13.7",
+    "processor": "Apple M2",
+    "model": "Mac14,2",
+    "memory_gb": 8,
+    "performance_cores": 4,
+    "efficiency_cores": 4,
+    "macos": "27.3.1",
+    "packages": {
+      "torch": "2.16.0",
+      "numpy": "2.5.5",
+      "safetensors": "0.8.0",
+      "tokenizers": "0.23.3",
+      "transformers": "5.27.1"
+    }
+  },
+  "devices": [
+    "cpu",
+    "mps"
+  ],
+  "threads": 4,
+  "dtype": "float32",
+  "rounds": 6,
+  "new_tokens": 64,
+  "warmup_tokens": 4,
+  "conditions_checked": true,
+  "checkpoint": {
+    "repo": "openai-community/gpt2",
+    "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  },
+  "starts": [
+    {
+      "time": "2026-12-24T19:27:44+00:00",
+      "commit": "b8aa829e9284cbacf0450b8704bb19d40f90d601"
+    }
+  ]
+}
