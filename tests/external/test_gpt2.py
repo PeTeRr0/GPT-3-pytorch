@@ -12,7 +12,15 @@ from gpt_inference.checkpoint import load_gpt2  # noqa: E402
 from gpt_inference.config import GPT2_SMALL  # noqa: E402
 from gpt_inference.numerics import OUTPUT  # noqa: E402
 from gpt_inference.text import Text  # noqa: E402
-from tools.verify_checkpoint import CASES, against_hugging_face, between_methods, exact_stages, hugging_face, sequences, written_text  # noqa: E402
+from tools.verify_checkpoint import (  # noqa: E402
+    CASES,
+    against_hugging_face,
+    between_methods,
+    exact_stages,
+    hugging_face,
+    sequences,
+    written_text,
+)
 
 
 @pytest.fixture(scope="module", params=["cpu", "mps"])
