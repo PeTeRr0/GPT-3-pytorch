@@ -1,4 +1,5 @@
 """The weight mapping, and the model against Hugging Face's GPT-2 with identical weights."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -18,8 +19,8 @@ from .conftest import TINY  # noqa: E402
 from .reference import file_layout, hugging_face, reference_stages, same_weights, stages  # noqa: E402
 
 SETTINGS = {
-    "model_type": "gpt2", "activation_function": "gelu_new", "vocab_size": 97, "n_positions": 32, "n_ctx": 32, "n_embd": 24, "n_layer": 3, "n_head": 4,
-    "attn_pdrop": 0.1, "embd_pdrop": 0.1, "resid_pdrop": 0.1, "layer_norm_epsilon": 1e-5, "initializer_range": 0.02,
+    "model_type": "gpt2", "activation_function": "gelu_new", "vocab_size": 97, "n_positions": 32, "n_ctx": 32, "n_embd": 24, "n_layer": 3, "n_head": 4, "n_inner": 72,
+    "attn_pdrop": 0.1, "embd_pdrop": 0.1, "resid_pdrop": 0.1, "layer_norm_epsilon": 1e-3, "initializer_range": 0.02,
 }
 
 
@@ -72,12 +73,13 @@ def test_a_folder_is_loaded_completely(tmp_path, tokens):
         tensors[f"h.{i}.attn.bias"] = torch.ones(32, 32).tril()[None, None]
     save_file(tensors, tmp_path / "model.safetensors")
     model = load_gpt2(tmp_path, dtype=torch.float64)
+    assert all(p.is_contiguous() for p in model.parameters())
     assert model.config == TINY and not model.training and {p.dtype for p in model.parameters()} == {torch.float64}
     assert relative_error(model(tokens), reference.double()(tokens).logits, logits=True) < OUTPUT[torch.float64]
 
 
 @pytest.mark.parametrize("damage, message", [
-    (lambda t: t.pop("h.1.mlp.c_fc.bias"), "missing: h.1.mlp.c_fc.bias"), (lambda t: t.update({"h.3.ln_1.bias": torch.zeros(24)}), "unknown: h.3.ln_1.bias"),
+    (lambda t: t.pop("h.1.mlp.c_fc.bias"), "missing: h.1.mlp.c_fc.bias"), (lambda t: t.pop("wte.weight"), "missing: wte.weight"), (lambda t: t.update({"h.3.ln_1.bias": torch.zeros(24)}), "unknown: h.3.ln_1.bias"),
     (lambda t: t.update({"wpe.weight": torch.zeros(31, 24)}), r"wpe.weight has the shape \(31, 24\)"), (lambda t: t.update({"lm_head.weight": torch.zeros(97, 24)}), "not tied"),
     (lambda t: t.update({"h.0.attn.bias": torch.ones(1, 1, 32, 32)}), "not a causal mask"),
 ])
@@ -90,7 +92,8 @@ def test_a_checkpoint_that_does_not_fit_is_refused(damage, message):
 
 @pytest.mark.parametrize("change, message", [
     ({"model_type": "gpt_neo"}, "model_type"), ({"activation_function": "relu"}, "activation_function"), ({"scale_attn_by_inverse_layer_idx": True}, "scale_attn_by_inverse"),
-    ({"attn_pdrop": 0.2}, "one dropout"), ({"tie_word_embeddings": False}, "tie_word_embeddings"),
+    ({"attn_pdrop": 0.2}, "one dropout"), ({"tie_word_embeddings": False}, "tie_word_embeddings"), ({"scale_attn_weights": False}, "scale_attn_weights"),
+   
 ])
 def test_settings_that_this_model_cannot_follow_are_refused(tmp_path, change, message):
     (tmp_path / "config.json").write_text(json.dumps({**SETTINGS, **change}))
@@ -99,7 +102,7 @@ def test_settings_that_this_model_cannot_follow_are_refused(tmp_path, change, me
 
 
 def test_the_settings_of_gpt2_small_are_the_default(tmp_path):
-    settings = {**SETTINGS, "vocab_size": 50257, "n_positions": 1024, "n_ctx": 1024, "n_embd": 768, "n_layer": 12, "n_head": 12}
+    settings = {**SETTINGS, "vocab_size": 50257, "n_positions": 1024, "n_ctx": 1024, "n_embd": 768, "n_layer": 12, "n_head": 12, "n_inner": None, "layer_norm_epsilon": 1e-5}
     (tmp_path / "config.json").write_text(json.dumps(settings))
     assert read_config(tmp_path / "config.json") == GPT2_SMALL
 
@@ -110,8 +113,14 @@ def test_only_safetensors_is_read():
     assert set(hub.GPT2.files) == {"config.json", "tokenizer.json", "model.safetensors"}
 
 
-def test_a_changed_download_is_refused(tmp_path, monkeypatch):
-    (tmp_path / "config.json").write_text("{}")
-    monkeypatch.setattr(hub, "_download", lambda source, name: tmp_path / name)
-    with pytest.raises(ValueError, match="config.json of openai-community/gpt2 has changed"):
-        hub.fetch()
+@pytest.mark.parametrize("changed", ["config.json", "tokenizer.json", "model.safetensors"])
+def test_every_file_of_a_download_is_checked(tmp_path, monkeypatch, changed):
+    names = ("config.json", "tokenizer.json", "model.safetensors")
+    for name in names:
+        (tmp_path / name).write_text(name)
+    source = hub.Source("some/model", "1", {name: hashlib.sha256(name.encode()).hexdigest() for name in names})
+    monkeypatch.setattr(hub, "_download", lambda _, name: tmp_path / name)
+    assert hub.fetch(source) == tmp_path
+    (tmp_path / changed).write_text("other")
+    with pytest.raises(ValueError, match=f"{changed} of some/model has changed"):
+        hub.fetch(source)

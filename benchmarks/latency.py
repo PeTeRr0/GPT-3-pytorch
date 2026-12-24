@@ -88,7 +88,7 @@ def block(device: str, group: str, number: int, position: int, method: str, cell
             found = [stop] if stop else problems(now, device) if check else []
             print(json.dumps({
                 "device": device, "group": group, "round": number, "position": position, "method": method, "batch": batch, "prompt": prompt, "attempt": attempt,
-                "accepted": not found, "problems": found, "before": before and {k: v for k, v in before._asdict().items() if k != "performance_share"},
+                "threads": torch.get_num_threads(), "accepted": not found, "problems": found, "before": before and {k: v for k, v in before._asdict().items() if k != "performance_share"},
                 "conditions": now._asdict(), **result}), flush=True)
             gc.collect()
             if stop:

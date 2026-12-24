@@ -1,4 +1,5 @@
 """The model itself: every part against its formula, and no look into the future."""
+import dataclasses
 import math
 
 import pytest
@@ -99,6 +100,30 @@ def test_token_zero_counts_in_the_loss(tiny):
     assert next_token_loss(logits, tokens).item() == pytest.approx(each.mean().item(), rel=1e-13)
 
 
+def test_the_initial_spread_is_that_of_gpt2():
+    torch.manual_seed(0)
+    model = GPT(dataclasses.replace(TINY, width=240, mlp_width=960, vocab_size=5000))
+    spread = {n: p.std().item() for n, p in model.named_parameters() if p.dim() == 2}
+    for name, found in spread.items():
+        last = name.endswith(("attention.output.weight", "mlp.linear2.weight"))
+        assert found == pytest.approx(0.02 / math.sqrt(2 * 3) if last else 0.02, rel=0.05), name
+
+
+def test_dropout_works_in_all_three_places(tiny, tokens, monkeypatch):
+    """GPT-2 drops parts of the embedding, of the attention weights, and of what each part adds to the residual path."""
+    seen = []
+    monkeypatch.setattr("gpt_inference.model.attention", lambda q, k, v, dropout=0.0: seen.append(dropout) or attention(q, k, v, dropout))
+    tiny(tokens)
+    assert set(seen) == {0.0}
+    seen.clear()
+    calls = []
+    for module in tiny.modules():
+        if isinstance(module, nn.Dropout):
+            module.register_forward_hook(lambda m, _, __: calls.append(m.p))
+    tiny.train()(tokens)
+    assert seen == [0.1] * 3 and calls == [0.1] * (1 + 2 * 3)
+
+
 def test_evaluation_repeats_exactly_and_training_does_not(tiny, tokens):
     assert torch.equal(tiny(tokens), tiny(tokens))
     tiny.train()
@@ -106,7 +131,7 @@ def test_evaluation_repeats_exactly_and_training_does_not(tiny, tokens):
 
 
 @pytest.mark.parametrize("wrong, message", [
-    (torch.zeros(4, dtype=torch.long), "batch, tokens"), (torch.zeros(1, 0, dtype=torch.long), "at least one token"), (torch.zeros(1, 4), "integers"),
+    (torch.zeros(4, dtype=torch.long), "batch, tokens"), (torch.zeros(1, 0, dtype=torch.long), "at least one token"), (torch.zeros(1, 4), "integers"), (torch.zeros(1, 4, dtype=torch.uint8), "int32 or int64"),
     (torch.zeros(1, 33, dtype=torch.long), "33 tokens do not fit into the context of 32"),
 ])
 def test_input_of_another_kind_is_refused(tiny, wrong, message):

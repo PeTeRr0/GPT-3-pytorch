@@ -11,6 +11,15 @@ def test_the_error_is_relative_and_the_worst_token_counts():
         relative_error(reference[:1], reference)
 
 
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_a_result_that_is_no_number_is_an_infinite_error(bad):
+    reference = torch.ones(3, 4)
+    for logits in (False, True):
+        broken = reference.clone()
+        broken[1, 2] = bad
+        assert relative_error(broken, reference, logits=logits) == float("inf")
+
+
 def test_a_constant_in_the_logits_changes_nothing_and_hides_nothing():
     reference = torch.tensor([[1.0, 2.0, 3.0]], dtype=torch.float64)
     assert relative_error(reference + 1000, reference, logits=True) < 1e-12

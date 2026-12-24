@@ -112,20 +112,23 @@ class GPT(nn.Module):
         if tokens.dim() != 2 or tokens.shape[1] == 0:
             raise ValueError(f"tokens must have the shape (batch, tokens) with at least one token, got {tuple(tokens.shape)}")
         if tokens.dtype not in (torch.int64, torch.int32):
-            raise ValueError(f"tokens must be integers, got {tokens.dtype}")
+            raise ValueError(f"tokens must be integers of type int32 or int64, got {tokens.dtype}")
+        if cache is not None and cache.depth not in (None, self.config.depth):
+            raise ValueError(f"the cache has {cache.depth} layers, and the model has {self.config.depth}")
         start = 0 if cache is None else cache.length
         if start + tokens.shape[1] > self.config.context:
             raise ValueError(f"{start + tokens.shape[1]} tokens do not fit into the context of {self.config.context}")
         x = self.dropout(self.embed(tokens, start))
         for layer, block in enumerate(self.blocks):
             x = block(x, cache, layer)
-        if cache is not None:
+        logits = self.to_logits(self.final_norm(x[:, -1:] if last_only else x))
+        if cache is not None:  # at the very end, so that a step that broke off does not count
             cache.advance(tokens.shape[1])
-        return self.to_logits(self.final_norm(x[:, -1:] if last_only else x))
+        return logits
 
 
 def check_tokens(tokens: torch.Tensor, config: GPTConfig) -> None:
-    """Refuse tokens outside the vocabulary. An embedding on the Apple GPU does not notice them. This waits for the device."""
+    """Refuse tokens outside the vocabulary. On the Apple GPU, an embedding reports them only later, when a result is read. This waits for the device."""
     if tokens.numel() and (int(tokens.min()) < 0 or int(tokens.max()) >= config.vocab_size):
         raise ValueError(f"tokens from {int(tokens.min())} to {int(tokens.max())} do not belong to a vocabulary of {config.vocab_size}")
 

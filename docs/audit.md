@@ -40,12 +40,12 @@ The old README explains the unusable text with too little data and training. Bot
 | Part | Verdict | Evidence |
 |---|---|---|
 | Tokenizer | **Wrong name** | `cl100k_base` with 100,277 tokens belongs to later OpenAI models. GPT-2 and GPT-3 use one with 50,257 |
-| Size | **Other than stated** | With this vocabulary the model has 239,276,544 parameters |
+| Size | **Other than stated** | The README and `configs.py` give a vocabulary of 50,257, which would mean 162,445,824 parameters. With the tokenizer of `data.py` it is 100,277, and the model has 239,276,544 |
 | Loss | **Wrong** | `ignore_index=0` was meant for padding, but 0 is the ordinary token `!`. Padding never occurs, because incomplete sequences are dropped |
 | Invalid tokens | **Hidden** | They are silently replaced by the first or last token of the vocabulary |
 | Separate texts | **Joined** | No separator stands between two sentences |
 | Validation | **None** | There is no validation set and no seed |
-| Import | **Starts a download** | `data.py` loads the WMT14 dataset as soon as it is imported |
+| Import | **Starts a download** | `data.py` loads the WMT14 dataset outside of every function, so the download starts as soon as the file runs with its imports |
 | Scripts | **Cannot run alone** | `configs.py`, `data.py`, `train.py`, `zero_shot.py`, `few_shot.py` and `count_keyword.py` lack their imports. They are parts of a notebook. `one_shot.py` is empty |
 | Dependencies | **Unnecessary** | `model.py` imports `functorch`, `datasets`, `spacy`, `tiktoken` and `tqdm` and uses none of them |
 

@@ -3,7 +3,7 @@ import pytest
 import torch
 
 from gpt_inference import generate as g
-from gpt_inference.generate import METHODS, generate, top_k_filter
+from gpt_inference.generate import METHODS, choose, generate, top_k_filter
 
 from .conftest import TINY
 
@@ -57,6 +57,15 @@ def test_top_k_never_chooses_another_token():
     assert torch.allclose(chance[inside].view(4, 5), (before[inside].view(4, 5) / before[inside].view(4, 5).sum(1, keepdim=True)))
 
 
+@pytest.mark.parametrize("temperature, top_k", [(1.0, None), (0.5, 10), (2.0, 5)])
+def test_the_frequencies_of_sampled_tokens_are_right(temperature, top_k):
+    logits, n = torch.randn(1, 30, generator=torch.Generator().manual_seed(0)), 200_000
+    found = choose(logits.expand(n, -1), temperature=temperature, top_k=top_k, generator=torch.Generator().manual_seed(1)).bincount(minlength=30) / n
+    best = logits[0].topk(top_k or 30)
+    expected = torch.zeros(30).scatter(0, best.indices, torch.softmax(best.values / temperature, -1))
+    assert (found - expected).abs().max() < 0.006 and found[expected == 0].sum() == 0
+
+
 def test_the_original_filter_would_be_noticed():
     """It set the excluded scores to 0, which is not the same as a probability of 0."""
     logits = torch.randn(1, 500, generator=torch.Generator().manual_seed(0)) - 3
@@ -73,7 +82,12 @@ def test_generation_stops_when_every_sequence_has_ended(tiny, tokens, monkeypatc
     assert found[:, 20:].tolist() == [[5, 9, 9, 9], [6, 7, 8, 9]]
 
 
-def test_a_given_capacity_is_used_and_checked(tiny, tokens):
+def test_a_given_capacity_is_used_and_checked(tiny, tokens, monkeypatch):
+    made, real = [], g.make_cache
+    monkeypatch.setattr(g, "make_cache", lambda *a, **k: made.append(real(*a, **k)) or made[-1])
+    for capacity, expected in ((None, 25), (32, 32)):
+        generate(tiny, tokens, 5, method="static", capacity=capacity)
+        assert made[-1].capacity == expected
     assert torch.equal(generate(tiny, tokens, 5, method="static", capacity=32), generate(tiny, tokens, 5, method="static"))
     with pytest.raises(ValueError, match="25 tokens do not fit into a cache for 24"):
         generate(tiny, tokens, 5, method="static", capacity=24)

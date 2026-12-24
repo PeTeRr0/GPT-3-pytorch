@@ -18,5 +18,5 @@ def write(folder, config=LONG):
     save_file({theirs: (ours[name].T if transposed else ours[name]).contiguous().clone() for theirs, (name, transposed) in names(config).items()}, folder / "model.safetensors")
     (folder / "config.json").write_text(json.dumps({
         "model_type": "gpt2", "activation_function": "gelu_new", "vocab_size": config.vocab_size, "n_positions": config.context, "n_embd": config.width,
-        "n_layer": config.depth, "n_head": config.heads, "layer_norm_epsilon": config.layer_norm_eps, "initializer_range": config.initializer_range}))
+        "n_layer": config.depth, "n_head": config.heads, "n_inner": config.mlp_width, "layer_norm_epsilon": config.layer_norm_eps, "initializer_range": config.initializer_range}))
     return folder

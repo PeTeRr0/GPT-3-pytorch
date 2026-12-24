@@ -23,6 +23,8 @@ class Text:
 
     def encode(self, *texts: str) -> torch.Tensor:
         """(texts, tokens). There is no padding, so all texts of a batch need the same number of tokens."""
+        if not texts:
+            raise ValueError("encode needs at least one text")
         rows = [self._tokenizer.encode(t).ids for t in texts]
         lengths = sorted({len(r) for r in rows})
         if len(lengths) != 1:

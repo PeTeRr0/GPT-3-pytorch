@@ -4,7 +4,8 @@ import torch
 from gpt_inference.config import GPTConfig
 from gpt_inference.model import GPT
 
-TINY = GPTConfig(vocab_size=97, context=32, width=24, depth=3, heads=4, mlp_width=96, dropout=0.1)
+# Unusual values for the last two, so that a place that ignores them is noticed
+TINY = GPTConfig(vocab_size=97, context=32, width=24, depth=3, heads=4, dropout=0.1, mlp_width=72, layer_norm_eps=1e-3)
 
 
 @pytest.fixture

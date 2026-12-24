@@ -6,8 +6,11 @@ Logits are centred first: a constant added to all logits of a token changes no p
 
 Where the numbers come from: a float32 result is rounded with a relative error of up to 6e-8. A sum over about 1,000
 products collects sqrt(1,000) of them, about 2e-6, and 12 blocks with two parts each collect sqrt(24) of these: 1e-5.
-float64 rounds 2**29 times finer, which gives 2e-14; the limit leaves a factor of 5. A gradient passes through the
-model twice and divides by small numbers, so it may differ by ten times as much.
+float64 rounds 2**29 times finer, which gives 2e-14. There the limit leaves a factor of 5, and in float32 it leaves none. The
+estimate depends only on the number format, so the same limit holds on every device. A gradient passes through the model
+twice and divides by small numbers, so it may differ by ten times as much.
+
+On the real weights of GPT-2, some stages miss these limits (docs/results). They were not raised for that.
 """
 from __future__ import annotations
 
@@ -27,7 +30,7 @@ def relative_error(found: torch.Tensor, reference: torch.Tensor, *, logits: bool
     if logits:
         found, reference = (x - x.mean(-1, keepdim=True) for x in (found, reference))
     error = (found - reference).norm(dim=-1) / reference.norm(dim=-1).clamp_min(1e-300)
-    return error.max().item()
+    return error.max().item() if error.isfinite().all() else math.inf  # a comparison with NaN is never true, and would hide it
 
 
 def token_agreement(found: torch.Tensor, reference: torch.Tensor, limit: float) -> dict[str, int | float]:

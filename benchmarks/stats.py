@@ -7,6 +7,8 @@ import numpy as np
 
 from . import plan
 
+SMALLEST_EFFECT = 1.02  # a ratio closer to 1 is not called faster or slower
+
 
 def _chosen(rows: list[dict], which: str) -> list[dict]:
     """The main experiment, or the separate question about the capacity. Both contain the static cache and are not mixed."""
@@ -50,7 +52,7 @@ def compare(rows: list[dict], slow: str, fast: str, rounds: int, which: str = "m
         found[cell] = {}
         for name in ("token", "first_token", "total"):
             ratios = [values[(*cell, slow, r)][name] / values[(*cell, fast, r)][name] for r in range(rounds)]
-            verdict = "faster" if min(ratios) > 1 else "slower" if max(ratios) < 1 else "no clear difference"
+            verdict = "faster" if min(ratios) > SMALLEST_EFFECT else "slower" if max(ratios) < 1 / SMALLEST_EFFECT else "no clear difference"
             found[cell][name] = {"ratio": statistics.median(ratios), "lowest": min(ratios), "highest": max(ratios), "verdict": verdict}
     return found
 

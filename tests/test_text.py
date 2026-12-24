@@ -32,3 +32,5 @@ def test_several_texts_need_the_same_number_of_tokens(file):
         text.encode("a cache", "a cache saves")
     with pytest.raises(ValueError, match="no tokens"):
         text.encode("")
+    with pytest.raises(ValueError, match="at least one text"):
+        text.encode()

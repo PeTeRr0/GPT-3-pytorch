@@ -13,7 +13,7 @@ def hugging_face(config: GPTConfig):
     transformers = pytest.importorskip("transformers", reason='needs the "reference" extra')
     settings = transformers.GPT2Config(
         vocab_size=config.vocab_size, n_positions=config.context, n_embd=config.width, n_layer=config.depth, n_head=config.heads, n_inner=config.mlp_width,
-        attn_implementation="eager", bos_token_id=0, eos_token_id=0)
+        layer_norm_epsilon=config.layer_norm_eps, attn_implementation="eager", bos_token_id=None, eos_token_id=None)
     torch.manual_seed(0)
     model = transformers.GPT2LMHeadModel(settings).eval()
     with torch.no_grad():

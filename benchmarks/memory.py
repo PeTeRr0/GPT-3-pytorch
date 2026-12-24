@@ -2,14 +2,17 @@
 
     python -m benchmarks.memory --out artifacts/my-mac
 
-Needs the checkpoint and macOS. Other programs change the time but not these numbers, so the Mac may be used meanwhile.
+Needs the checkpoint and macOS. Other programs hardly change these numbers, so the Mac may be used meanwhile.
 """
 from __future__ import annotations
 
 import argparse
+import gc
 import json
+import os
 import subprocess
 import sys
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,11 +27,12 @@ from . import plan
 from .conditions import footprint_mb, reset_peak
 
 ROOT = Path(__file__).resolve().parents[1]
-MB = 2**20
 
 
 class HighestTensorMemory(TorchDispatchMode):
-    """Reads PyTorch's counter of the Apple GPU after every operation. The counter knows no peak of its own."""
+    """Reads PyTorch's counter of the Apple GPU after every operation. The counter knows no peak of its own.
+
+    Memory that one operation takes and returns inside itself, such as attention scores, is not seen."""
 
     peak = 0
 
@@ -40,34 +44,53 @@ class HighestTensorMemory(TorchDispatchMode):
 
 @torch.inference_mode()
 def worker(device: str, method: str, batch: int, prompt: int, folder: Path) -> None:
-    """Writes one text of ``prompt`` + 64 tokens in this process and prints one line with every kind of memory."""
-    torch.set_num_threads(plan.THREADS)
-    model = load_gpt2(folder, device=device)
-    weights = sum(p.nbytes for p in model.parameters())
+    """Writes one text of ``prompt`` + 64 tokens in this process and prints one line with every kind of memory.
 
-    def text(total: int, start: int):
+    The highest values are kept apart for the prefill and for the 63 steps after it: only the second one belongs to the full cache.
+    """
+    torch.set_num_threads(plan.THREADS)
+    model, gpu = load_gpt2(folder, device=device), device == "mps"
+    found = {"device": device, "method": method, "batch": batch, "prompt": prompt, "new_tokens": plan.NEW_TOKENS, "threads": torch.get_num_threads(),
+             "weights_bytes": sum(p.nbytes for p in model.parameters())}
+
+    def text(total: int, start: int, after_prefill=lambda: None):
         sequence = plan.sequence(batch, total, model.config.vocab_size).to(device)
         cache = plan.new_cache(method, model, batch, total)
         for end in range(start, total):
             next_logits(model, sequence[:, :end], cache).argmax(-1).tolist()
+            if end == start:
+                after_prefill()
         return cache
 
     text(12, 8)  # memory that every library takes once, at its first use
-    if device == "mps":
+    gc.collect()
+    if gpu:
         torch.mps.empty_cache()
-    before = footprint_mb()["now"]
+        found["gpu_before_bytes"] = torch.mps.current_allocated_memory()
+    found["footprint_before_mb"] = round(footprint_mb()["now"], 1)
+    highest = HighestTensorMemory() if gpu else nullcontext()
+
+    def read(phase: str) -> None:
+        found[f"footprint_{phase}_peak_mb"] = round(footprint_mb()["peak"], 1)
+        reset_peak()
+        if gpu:
+            found[f"gpu_{phase}_peak_bytes"], highest.peak = highest.peak, 0
+
     reset_peak()
-    found = {"device": device, "method": method, "batch": batch, "prompt": prompt, "new_tokens": plan.NEW_TOKENS, "weights_bytes": weights}
-    if device == "mps":
-        start = torch.mps.current_allocated_memory()
-        with HighestTensorMemory() as highest:
-            cache = text(prompt + plan.NEW_TOKENS, prompt)
-        found |= {"gpu_before_bytes": start, "gpu_peak_bytes": highest.peak, "gpu_after_bytes": torch.mps.current_allocated_memory(), "gpu_driver_bytes": torch.mps.driver_allocated_memory()}
-    else:
-        cache = text(prompt + plan.NEW_TOKENS, prompt)
-    after = footprint_mb()
-    print(json.dumps({**found, "cache_used_bytes": cache.used_bytes if cache else 0, "cache_allocated_bytes": cache.allocated_bytes if cache else 0,
-                      "footprint_before_mb": round(before, 1), "footprint_peak_mb": round(after["peak"], 1), "footprint_after_mb": round(after["now"], 1)}), flush=True)
+    with highest:
+        cache = text(prompt + plan.NEW_TOKENS, prompt, lambda: read("prefill"))
+    read("decode")
+    if gpu:
+        found["gpu_driver_bytes"] = torch.mps.driver_allocated_memory()
+    print(json.dumps({**found, "cache_used_bytes": cache.used_bytes if cache else 0, "cache_allocated_bytes": cache.allocated_bytes if cache else 0}), flush=True)
+
+
+def start_worker(device: str, method: str, batch: int, prompt: int, folder: Path) -> dict:
+    """``worker`` in a new process. macOS normally keeps large freed blocks and charges them to the process, which would hide what
+    a method really needs. MallocLargeCache=0 stops that. It is used only here and never for the measurement of time."""
+    command = [sys.executable, "-m", "benchmarks.memory", "--worker", device, method, str(batch), str(prompt), "--folder", str(folder)]
+    done = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True, env={**os.environ, "MallocLargeCache": "0"})
+    return json.loads(done.stdout)
 
 
 def planned(devices: tuple[str, ...]) -> list[tuple[int, str, str, int, int]]:
@@ -82,11 +105,10 @@ def run(out: Path, folder: Path, devices: tuple[str, ...]) -> None:
     out.mkdir(parents=True, exist_ok=True)
     start, runs = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": machine.commit()}, []
     for repeat, device, method, batch, prompt in planned(devices):
-        done = subprocess.run([sys.executable, "-m", "benchmarks.memory", "--worker", device, method, str(batch), str(prompt), "--folder", str(folder)],
-                              cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
-        runs.append({"repeat": repeat, **json.loads(done.stdout)})
-        print(f"repeat {repeat + 1}, {device}, {batch} x {prompt}, {method}: peak {runs[-1]['footprint_peak_mb']:.0f} MB", flush=True)
-    target.write_text(json.dumps({**start, "environment": machine.environment(), "threads": plan.THREADS, "checkpoint": {"repo": hub.GPT2.repo, "revision": hub.GPT2.revision},
+        runs.append({"repeat": repeat, **start_worker(device, method, batch, prompt, folder)})
+        r = runs[-1]
+        print(f"repeat {repeat + 1}, {device}, {batch} x {prompt}, {method}: process {r['footprint_before_mb']:.0f} MB, prefill {r['footprint_prefill_peak_mb']:.0f}, decode {r['footprint_decode_peak_mb']:.0f}", flush=True)
+    target.write_text(json.dumps({**start, "environment": machine.environment(), "variables": {"MallocLargeCache": "0"}, "checkpoint": {"repo": hub.GPT2.repo, "revision": hub.GPT2.revision},
                                   "runs": runs}, indent=1) + "\n", encoding="utf-8")
 
 

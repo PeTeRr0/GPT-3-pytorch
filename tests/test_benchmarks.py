@@ -5,10 +5,10 @@ import sys
 import pytest
 import torch
 
-from benchmarks import conditions, latency, plan, stats
+from benchmarks import conditions, latency, memory, plan, stats
 from benchmarks.conditions import Conditions
 from gpt_inference.cache import kv_bytes
-from gpt_inference.config import GPT2_SMALL
+from gpt_inference.config import GPT2_SMALL, GPTConfig
 from gpt_inference.generate import METHODS
 from gpt_inference.model import GPT
 
@@ -112,7 +112,7 @@ def test_the_benchmark_writes_every_sample_and_never_overwrites(folder, tmp_path
     out = tmp_path / "out"
     latency.run(out, folder, ("cpu",), check=False, rest=0)
     rows = read(out / "latency.jsonl")
-    assert len(rows) == 3 * 2 + 2 and all(len(r["decode_ms"]) == 63 and r["accepted"] for r in rows)
+    assert len(rows) == 3 * 2 + 2 and all(len(r["decode_ms"]) == 63 and r["accepted"] and r["threads"] == 4 for r in rows)
     assert {(r["group"], r["method"], r["batch"], r["prompt"]) for r in rows if r["group"] == "capacity"} == {("capacity", "static", 1, 32), ("capacity", "static-full", 1, 32)}
     facts = json.loads((out / "latency_environment.json").read_text())
     assert len(facts["starts"]) == 1 and facts["threads"] == 4 and facts["dtype"] == "float32"
@@ -170,19 +170,35 @@ def test_a_rejected_measurement_is_repeated_after_cooling_down(folder, monkeypat
     assert [first["accepted"], second["accepted"]] == [False, True] and [first["before"]["thermal"], second["before"]["thermal"]] == [0, 0]
 
 
-@pytest.mark.skipif(sys.platform != "darwin", reason="the counters exist only on macOS")
-@pytest.mark.parametrize("method", METHODS)
-def test_a_memory_measurement_names_every_kind_of_memory(folder, method, capsys):
-    from benchmarks import memory
+macos = pytest.mark.skipif(sys.platform != "darwin", reason="the counters exist only on macOS")
 
+
+@macos
+@pytest.mark.parametrize("method", METHODS)
+def test_a_memory_measurement_names_every_kind_of_memory(folder, method):
     from .tiny_checkpoint import LONG
 
-    memory.worker("cpu", method, 2, 128, folder)
-    found = json.loads(capsys.readouterr().out)
+    found = memory.start_worker("cpu", method, 2, 128, folder)
     one_place = kv_bytes(LONG, 2, 1)  # 128 tokens and 64 new ones: the last one is never fed to the model
     assert found["cache_used_bytes"] == {"none": 0, "dynamic": 191, "static": 191}[method] * one_place
     assert found["cache_allocated_bytes"] == {"none": 0, "dynamic": 191, "static": 192}[method] * one_place
-    assert found["weights_bytes"] == sum(p.numel() for p in GPT(LONG).parameters()) * 4 and found["footprint_peak_mb"] >= found["footprint_before_mb"] > 0
+    assert found["weights_bytes"] == sum(p.numel() for p in GPT(LONG).parameters()) * 4 and found["threads"] == plan.THREADS
+    assert min(found["footprint_prefill_peak_mb"], found["footprint_decode_peak_mb"], found["footprint_before_mb"]) > 0
+
+
+@macos
+def test_process_memory_shows_what_a_cache_reserves(tmp_path):
+    """macOS keeps freed blocks for later. Then a cache of 128 MB seems to cost nothing, and no cache at all seems to cost most.
+    MallocLargeCache=0 stops this. It is not documented, so this test has to notice if a later macOS ignores it."""
+    from .tiny_checkpoint import write
+
+    large = GPTConfig(vocab_size=97, context=1024, width=512, depth=8, heads=8, mlp_width=512)
+    write(tmp_path, large)
+    found = {m: memory.start_worker("cpu", m, 4, 128, tmp_path) for m in ("none", "static", "static-full")}
+    growth = {m: max(r["footprint_prefill_peak_mb"], r["footprint_decode_peak_mb"]) - r["footprint_before_mb"] for m, r in found.items()}
+    before = [r["footprint_before_mb"] for r in found.values()]
+    assert found["static-full"]["cache_allocated_bytes"] == 128 * 2**20 <= growth["static-full"] * 2**20 * 1.01
+    assert growth["none"] < growth["static"] < growth["static-full"] / 2 and max(before) - min(before) < 10
 
 
 # --- Statistics -------------------------------------------------------------------------------
@@ -212,6 +228,13 @@ def test_faster_needs_every_round():
     assert stats.compare(rows, "none", "static", 6)["cpu", 1, 32]["token"]["verdict"] == "no clear difference"
     with pytest.raises(ValueError, match="all 6 rounds"):
         stats.compare(rows[1:], "none", "static", 6)
+
+
+@pytest.mark.parametrize("other, verdict", [(1.03, "faster"), (1.015, "no clear difference"), (0.985, "no clear difference"), (0.97, "slower")])
+def test_a_difference_below_two_percent_is_never_called_faster(other, verdict):
+    rows = [row("none", r, 10 * other) for r in range(6)] + [row("static", r, 10) for r in range(6)]
+    found = stats.compare(rows, "none", "static", 6)["cpu", 1, 32]["token"]
+    assert found["verdict"] == verdict and found["ratio"] == pytest.approx(other)
 
 
 def test_groups_are_not_mixed():

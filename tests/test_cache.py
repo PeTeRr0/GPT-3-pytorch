@@ -1,4 +1,5 @@
 """Both caches against the calculation of the whole sequence, and everything they have to refuse."""
+import dataclasses
 import math
 
 import pytest
@@ -88,6 +89,37 @@ def test_the_static_cache_never_moves_and_the_dynamic_one_grows(tiny, tokens):
             assert dynamic.allocated_bytes == dynamic.used_bytes == static.used_bytes == kv_bytes(TINY, 2, i + 1, torch.float64)
 
 
+@pytest.mark.parametrize("batch, prompt", [(1, 1), (1, 9), (3, 9)])
+def test_a_dynamic_cache_owns_exactly_its_numbers(tiny, batch, prompt):
+    """The keys arrive as views into a tensor that also holds the queries. Kept like that, a third more memory stays in use,
+    and on the Apple GPU torch.cat takes about twice as long, because the numbers of one head do not lie next to each other."""
+    cache = new_cache("dynamic")
+    with torch.inference_mode():
+        for tokens in (torch.zeros(batch, prompt, dtype=torch.long), torch.zeros(batch, 1, dtype=torch.long)):
+            tiny(tokens, cache)
+            storages = {t.untyped_storage().data_ptr(): t.untyped_storage().nbytes() for pair in cache.layers for t in pair}
+            assert sum(storages.values()) == cache.allocated_bytes and all(t.is_contiguous() for pair in cache.layers for t in pair)
+
+
+def test_new_keys_are_put_in_order_before_they_are_joined(tiny, tokens, monkeypatch):
+    seen, cat = [], torch.cat
+    monkeypatch.setattr("gpt_inference.cache.torch.cat", lambda parts, dim: seen.extend(p.is_contiguous() for p in parts) or cat(parts, dim))
+    with torch.inference_mode():
+        cache = new_cache("dynamic")
+        tiny(tokens[:, :5], cache)
+        tiny(tokens[:, 5:6], cache)
+    assert seen and all(seen)
+
+
+def test_a_cache_of_another_model_is_refused(tiny, tokens):
+    other = GPT(dataclasses.replace(TINY, depth=2)).double().eval()
+    with torch.inference_mode():
+        for cache in (new_cache("dynamic"), new_cache("static")):
+            tiny(tokens[:, :3], cache)
+            with pytest.raises(ValueError, match="3 layers, and the model has 2"):
+                other(tokens[:, 3:4], cache)
+
+
 @pytest.mark.parametrize("dtype, size", [(torch.float64, 8), (torch.float32, 4), (torch.float16, 2)])
 def test_the_formula_gives_the_real_number_of_bytes(dtype, size):
     cache = StaticCache(TINY, 3, 17, dtype=dtype)
@@ -145,24 +177,27 @@ def test_a_cache_is_not_for_training(tiny, tokens, kind):
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_step_that_broke_off_leaves_no_wrong_result(tiny, tokens, kind, monkeypatch):
-    """The second block fails once. After that, the same step either gives the right result or is refused until a reset."""
+@pytest.mark.parametrize("where", ["block", "final norm", "logits"])
+def test_a_step_that_broke_off_leaves_no_wrong_result(tiny, tokens, kind, where, monkeypatch):
+    """One part fails once, for example because memory is full. After that, the same step either gives the right result or
+    is refused until a reset."""
     cache, right = new_cache(kind), tiny(tokens[:, :6])
-    block, forward = tiny.blocks[1], tiny.blocks[1].forward
+
+    def broken(*_):
+        raise RuntimeError("out of memory")
+
     with torch.inference_mode():
         tiny(tokens[:, :5], cache)
-
-        def broken(*_):
-            raise RuntimeError("out of memory")
-
-        block.forward = broken
-        with pytest.raises(RuntimeError):
-            tiny(tokens[:, 5:6], cache)
-        block.forward = forward
+        with monkeypatch.context() as patch:
+            part, name = {"block": (tiny.blocks[1], "forward"), "final norm": (tiny.final_norm, "forward"), "logits": (tiny, "to_logits")}[where]
+            patch.setattr(part, name, broken)
+            with pytest.raises(RuntimeError):
+                tiny(tokens[:, 5:6], cache)
+        assert cache.length == 5
         if kind == "static":
             assert relative_error(tiny(tokens[:, 5:6], cache), right[:, -1:], logits=True) < EXACT
         else:
-            with pytest.raises(ValueError, match="reset"):
+            with pytest.raises(ValueError, match="not completed; call reset"):
                 tiny(tokens[:, 5:6], cache)
             cache.reset()
             assert relative_error(tiny(tokens[:, :6], cache), right, logits=True) < EXACT

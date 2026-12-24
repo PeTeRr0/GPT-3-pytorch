@@ -51,10 +51,10 @@ def convert(tensors: Mapping[str, torch.Tensor], config: GPTConfig) -> dict[str,
     left, wanted = dict(tensors), names(config)
     for i in range(config.depth):  # the file stores the causal mask of every layer; it is no weight
         mask = left.pop(f"h.{i}.attn.bias", None)
-        if mask is not None and not torch.equal(mask.bool().squeeze(), torch.ones(config.context, config.context, dtype=torch.bool, device=mask.device).tril()):
+        if mask is not None and not torch.equal(mask.bool().view(mask.shape[-2:]), torch.ones(config.context, config.context, dtype=torch.bool, device=mask.device).tril()):
             raise ValueError(f"h.{i}.attn.bias is not a causal mask")
     head = left.pop("lm_head.weight", None)
-    if head is not None and not torch.equal(head, tensors["wte.weight"]):
+    if head is not None and "wte.weight" in left and not torch.equal(head, left["wte.weight"]):
         raise ValueError("the output layer of this checkpoint is not tied to the token embedding")
     if missing := sorted(wanted.keys() - left.keys()):
         raise ValueError(f"missing: {', '.join(missing)}")
