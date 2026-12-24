@@ -81,7 +81,8 @@ def in_pieces(model, tokens: torch.Tensor, cache: Cache, pieces: list[int]) -> t
 
 @torch.inference_mode()
 def between_methods(model, batch: int, tokens: int, pieces: list[int], exact: torch.Tensor | None = None) -> dict:
-    """``exact``: the logits in float64, to see whether a cache adds an error of its own."""
+    """``exact``: the logits in float64, to see whether a cache adds an error of its own. That is judged only behind the first
+    piece, because all methods calculate the first piece in the same way."""
     weights = model.token_embedding.weight
     sequence = sequences(batch, tokens).to(weights.device)
     whole, limit, found = model(sequence).cpu(), OUTPUT[weights.dtype], {}
@@ -94,9 +95,9 @@ def between_methods(model, batch: int, tokens: int, pieces: list[int], exact: to
         found[method]["cache_bytes"] = cache.used_bytes
         found[method]["missed"] = not found[method]["relative_error"] < limit
         if exact is not None:
-            found[method]["error_against_float64"] = relative_error(logits, exact, logits=True)
+            found[method]["error_against_float64"] = relative_error(logits[:, pieces[0] :], exact[:, pieces[0] :], logits=True)
     if exact is not None:
-        found["whole_sequence_against_float64"] = relative_error(whole, exact, logits=True)
+        found["whole_sequence_against_float64"] = relative_error(whole[:, pieces[0] :], exact[:, pieces[0] :], logits=True)
     return {"limit": limit, **found}
 
 
@@ -160,7 +161,7 @@ def main() -> None:
             for m in ("dynamic", "static"):
                 print(f"{name:14} {m:8}{case}: {r[m]['relative_error']:.1e}, missed {r[m]['missed']}, {r[m]['tokens']}")
             if "whole_sequence_against_float64" in r:
-                print(f"{name:14} against float64: whole sequence {r['whole_sequence_against_float64']:.1e}, " + ", ".join(f"{m} {r[m]['error_against_float64']:.1e}" for m in ("dynamic", "static")))
+                print(f"{name:14} against float64, behind the prompt: whole sequence {r['whole_sequence_against_float64']:.1e}, " + ", ".join(f"{m} {r[m]['error_against_float64']:.1e}" for m in ("dynamic", "static")))
         print(f"{name:14} greedy text, first different token: {[r['first_different_token'] for r in found['greedy_text']]}, smallest margin {min(r['smallest_margin'] for r in found['greedy_text']):.1e}", flush=True)
     record = {"commit": machine.commit(), "environment": machine.environment(), "checkpoint": {"repo": hub.GPT2.repo, "revision": hub.GPT2.revision, "sha256": hub.GPT2.files},
               "text_sha256": hashlib.sha256(TEXT.read_bytes()).hexdigest(), "results": results}
