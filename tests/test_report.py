@@ -28,7 +28,7 @@ def results(tmp_path_factory):
                                      "setup_ms": 1.0 if "static" in method else 0.0, "prefill_ms": 50.0 * batch, "decode_ms": [step] * 63})
     rows.append({**rows[0], "accepted": False, "problems": ["thermal state 2"], "decode_ms": [9999.0] * 63})
     (out / "latency.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    (out / "latency_environment.json").write_text(json.dumps({"rounds": plan.ROUNDS}))
+    (out / "latency_environment.json").write_text(json.dumps({"rounds": plan.ROUNDS, "environment": {"processor": "Made-up chip"}}))
     runs = []
     weights = 500 * 2**20
     for repeat in range(plan.REPEATS):
@@ -44,7 +44,7 @@ def results(tmp_path_factory):
     (out / "memory.json").write_text(json.dumps({"runs": runs}))
     shutil.copyfile(report.RESULTS / "parity.json", out / "parity.json")
     steps = [{"tokens": 964, "ms": 47.0, "faults": 10, "fits": True}, {"tokens": 965, "ms": 58.0, "faults": 17000, "fits": False}]
-    (out / "explain.json").write_text(json.dumps({"matrix_product_microseconds": {"MLP": {"1": [40, 50, 60], "2": [250, 251, 252]}}, "page_faults": {"4 x 960": {"dynamic": steps, "static": steps[:1]}}}))
+    (out / "explain.json").write_text(json.dumps({"matrix_products_ms": {"1": {"MLP": [4, 5, 6], "output layer": [2, 3, 4]}, "2": {"MLP": [24, 25, 26], "output layer": [6, 7, 8]}}, "page_faults": {"4 x 960": {"dynamic": steps, "static": steps[:1]}}}))
     report.main(["--results", str(out)])
     return out
 
@@ -59,10 +59,10 @@ def test_every_table_is_written_from_the_raw_results(results):
     data, text = report.load(results), (results / "tables.md").read_text()
     assert re.findall(r"^## (\w+)$", text, re.M) == list(report.TABLES)
     row = cells(report.TABLES["overview"](data), "CPU", "4", "960")
-    assert row[0] == "314 ms" and row[3].startswith("**8.0 times**") and row[4] == "288 MB"
+    assert row[0] == "314 ms" and row[3].startswith("**8.0 times as fast**") and row[4] == "288 MB"
     assert cells(report.TABLES["ratios"](data), "Apple GPU", "1 x 32")[2].startswith("1.60 (") and "faster" in cells(report.TABLES["ratios"](data), "Apple GPU", "1 x 32")[2]
     assert cells(report.TABLES["capacity"](data), "CPU", "1 x 32")[1] == "9%"
-    assert cells(report.TABLES["rows"](data), "MLP") == ["50", "251"]
+    assert cells(report.TABLES["rows"](data), "MLP, 12 times") == ["5.0 ms", "25.0 ms"] and cells(report.TABLES["rows"](data), "**All matrix products of one step**") == ["**8.0 ms**", "**32.0 ms**"]
     assert cells(report.TABLES["faults"](data), "4 x 960") == ["11.3 MB", "17,000 page faults, 58.0 ms", "10 page faults, 47.0 ms", "10 page faults, 47.0 ms"]
     assert cells(report.TABLES["memory"](data), "Apple GPU", "4 x 960", "Static cache") == ["288 MB", "288 MB", "295 MB, 7.0 MB", "291 MB, 3.0 MB"]
 
@@ -78,6 +78,22 @@ def test_figures_belong_to_the_results_they_were_drawn_from(results):
     record = json.loads((results / "figures.json").read_text())
     assert record["drawn_from"] == report.source_hashes(results) and record["figures"] == report.figure_hashes(results, record["figures"])
     assert all((results / name).stat().st_size > 10_000 for name in record["figures"])
+
+
+def test_every_line_and_bar_shows_the_method_of_its_label(results, tmp_path, monkeypatch):
+    data, figures = report.load(results), {}
+    monkeypatch.setattr(report, "_save", lambda fig, title, note, path: figures.update({path.name: (fig, note)}))
+    report.draw(data, tmp_path)
+    name_of = {label: m for m, label in report.LABELS.items()}
+    fig, note = figures["time.png"]
+    assert "Made-up chip" in note and len(fig.axes) == 4
+    for ax, (batch, device) in zip(fig.axes, ((1, "cpu"), (1, "mps"), (4, "cpu"), (4, "mps"))):
+        assert len(ax.lines) == 3
+        for line in ax.lines:
+            assert list(line.get_ydata()) == [data["cells"][device, batch, p, name_of[line.get_label()]]["token_ms"] for p in line.get_xdata()]
+    for ax, device in zip(figures["throughput.png"][0].axes, report.DEVICES):
+        for bars in ax.containers:
+            assert [b.get_height() for b in bars] == [data["cells"][device, b, 512, name_of[bars.get_label()]]["tokens_per_second"] for b in (1, 2, 4)]
 
 
 def test_only_marked_places_of_a_page_are_replaced(results):

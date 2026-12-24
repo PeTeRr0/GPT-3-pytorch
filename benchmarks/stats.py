@@ -1,6 +1,7 @@
 """Statistics of the raw samples. Rejected measurements are never used."""
 from __future__ import annotations
 
+import math
 import statistics
 
 import numpy as np
@@ -17,7 +18,7 @@ def _chosen(rows: list[dict], which: str) -> list[dict]:
 
 def total_ms(row: dict, tokens: int) -> float:
     """From an empty cache to the last of ``tokens`` new tokens. The first one comes from the prefill."""
-    return row["setup_ms"] + row["prefill_ms"] + sum(row["decode_ms"][: tokens - 1])
+    return math.fsum((row["setup_ms"], row["prefill_ms"], *row["decode_ms"][: tokens - 1]))  # the same last digit in every version of Python
 
 
 def cells(rows: list[dict], which: str = "main") -> dict[tuple[str, int, int, str], dict]:
@@ -33,7 +34,7 @@ def cells(rows: list[dict], which: str = "main") -> dict[tuple[str, int, int, st
             "rounds": len(runs), "samples": len(tokens), "setup_ms": statistics.median(r["setup_ms"] for r in runs), "prefill_ms": statistics.median(r["prefill_ms"] for r in runs),
             "first_token_ms": statistics.median(total_ms(r, 1) for r in runs), "token_ms": float(middle), "token_p25_ms": float(low), "token_p75_ms": float(high), "token_p95_ms": float(late),
             "total_ms": {n: statistics.median(total_ms(r, n) for r in runs) for n in plan.COUNTS},
-            "tokens_per_second": statistics.median(1000 * r["batch"] * len(r["decode_ms"]) / sum(r["decode_ms"]) for r in runs),
+            "tokens_per_second": statistics.median(1000 * r["batch"] * len(r["decode_ms"]) / math.fsum(r["decode_ms"]) for r in runs),
         }
     return result
 

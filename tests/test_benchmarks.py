@@ -244,6 +244,9 @@ def test_the_pages_of_a_growing_tensor_are_calculated_right(monkeypatch):
 
     monkeypatch.setattr(explain.resource, "getpagesize", lambda: 16384)
     assert [explain.pages(GPT2_SMALL, 4, n) for n in range(963, 970)] == [723, 723, 724, 725, 726, 726, 727]
+    assert explain.pages(GPT2_SMALL, 4, 964, page_bytes=4096) == 4 * 723
+    products = explain.matrix_products(GPT(LONG).eval(), 2)
+    assert len(products) == 5 and all(len(t) == explain.SAMPLES and min(t) > 0 for t in products.values())
     steps = explain.page_faults(GPT(LONG).eval(), "dynamic", 1, 8)
     assert len(steps) == explain.STEPS - 4 and [s["tokens"] for s in steps] == list(range(13, 13 + len(steps))) and all(s["faults"] >= 0 for s in steps)
 

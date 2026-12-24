@@ -82,9 +82,9 @@ def overview_table(data: dict) -> str:
         for batch, prompt in ((1, 32), (1, 960), (4, 960)):
             v = {m: data["cells"][device, batch, prompt, m] for m in METHODS}
             gain = data["ratios"]["none", "static"][device, batch, prompt]["token"]
-            rows.append([name, str(batch), str(prompt), *(ms(v[m]["token_ms"]) for m in METHODS), f"**{gain['ratio']:.1f} times**" if gain["verdict"] == "faster" else gain["verdict"],
+            rows.append([name, str(batch), str(prompt), *(ms(v[m]["token_ms"]) for m in METHODS), f"**{gain['ratio']:.1f} times as fast**" if gain["verdict"] == "faster" else gain["verdict"],
                          mb(kv_bytes(GPT2_SMALL, batch, prompt + plan.NEW_TOKENS))])
-    return table(["Device", "Batch", "Prompt tokens", *(f"{LABELS[m]}, per token" for m in METHODS), "Static cache faster than no cache", "Memory of the static cache"], rows)
+    return table(["Device", "Batch", "Prompt tokens", *(f"{LABELS[m]}, per token" for m in METHODS), "Static cache against no cache", "Memory of the static cache"], rows)
 
 
 def tokens_table(data: dict) -> str:
@@ -220,9 +220,11 @@ def missed_table(data: dict) -> str:
 
 
 def rows_table(data: dict) -> str:
-    found = data["explain"]["matrix_product_microseconds"]
-    counts = list(next(iter(found.values())))
-    return table(["One matrix product on the CPU, median in microseconds", *(f"{n} row" + "s" * (n != "1") for n in counts)], [[name, *(f"{statistics.median(r[n]):.0f}" for n in counts)] for name, r in found.items()])
+    found = {n: {kind: statistics.median(times) for kind, times in r.items()} for n, r in data["explain"]["matrix_products_ms"].items()}
+    kinds = list(next(iter(found.values())))
+    rows = [[kind + ("" if kind == "output layer" else ", 12 times"), *(f"{r[kind]:.1f} ms" for r in found.values())] for kind in kinds]
+    rows.append(["**All matrix products of one step**", *(f"**{sum(r.values()):.1f} ms**" for r in found.values())])
+    return table(["Matrix products of one step on the CPU, median", *(f"{n} row" + "s" * (n != "1") for n in found)], rows)
 
 
 def faults_table(data: dict) -> str:
@@ -314,7 +316,7 @@ def draw(data: dict, out: Path) -> list[str]:
     for ax in axes[:, 0]:
         ax.set_ylabel("ms per new token (log scale)", fontsize=8.5, color=MUTED)
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="outside upper right", ncols=3, frameon=False, fontsize=9, labelcolor=INK)
-    _save(fig, "Time for one new token", "Median of 378 single steps in six rounds. GPT-2 small, float32, Apple M2.", out / "time.png")
+    _save(fig, "Time for one new token", f"Median of 378 single steps in six rounds. GPT-2 small, float32, {data['latency_environment']['environment']['processor']}.", out / "time.png")
 
     # Tokens per second over the batch size
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.5), layout="constrained", facecolor="white")
