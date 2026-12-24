@@ -1,0 +1,1246 @@
+{
+ "commit": "c1a9f6af593c57d8219606891da7002cccef25f5",
+ "environment": {
+  "system": "Darwin arm64",
+  "python": "3.13.7",
+  "processor": "Apple M2",
+  "model": "Mac14,2",
+  "memory_gb": 8,
+  "performance_cores": 4,
+  "efficiency_cores": 4,
+  "macos": "27.3.1",
+  "packages": {
+   "torch": "2.16.0",
+   "numpy": "2.5.5",
+   "safetensors": "0.8.0",
+   "tokenizers": "0.23.3",
+   "transformers": "5.27.1"
+  }
+ },
+ "checkpoint": {
+  "repo": "openai-community/gpt2",
+  "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+  "sha256": {
+   "config.json": "0daed7749b4f02b8f76240d5444551d7b08712dab4d0adb8239c56ba823bb7b4",
+   "tokenizer.json": "8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6",
+   "model.safetensors": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+  }
+ },
+ "text_sha256": "4c98d23dfc8bb72b02b77d3d87f6d6e69230b1e1e615d3fd44dbf51f2c105c7b",
+ "results": {
+  "cpu, float64": {
+   "against_hugging_face": {
+    "1 x 1,024": {
+     "limit": 1e-13,
+     "relative_error": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 9.807465763092492e-16,
+      "block 0": 1.1310722826482582e-15,
+      "attention 1": 7.925961126463179e-15,
+      "block 1": 1.2842812187363661e-15,
+      "attention 2": 2.13067775005006e-14,
+      "block 2": 5.139215675617644e-15,
+      "attention 3": 2.7094817579670094e-14,
+      "block 3": 5.478017375811388e-15,
+      "attention 4": 1.6463756156123527e-14,
+      "block 4": 5.243673403142536e-15,
+      "attention 5": 1.8353175945106768e-14,
+      "block 5": 5.219031919313149e-15,
+      "attention 6": 1.3861934109541587e-14,
+      "block 6": 4.720578440312763e-15,
+      "attention 7": 1.0703910396809901e-14,
+      "block 7": 4.50381961468173e-15,
+      "attention 8": 1.0971404980476525e-14,
+      "block 8": 4.973785577420237e-15,
+      "attention 9": 1.0533560620039962e-14,
+      "block 9": 4.520211411429405e-15,
+      "attention 10": 1.2674771978991658e-14,
+      "block 10": 4.260214774602727e-15,
+      "attention 11": 1.5210476880174914e-14,
+      "block 11": 1.6529499325654547e-14,
+      "final state": 2.84484840951348e-14,
+      "logits": 1.9234172178428245e-14,
+      "loss": 1.446314598599698e-16
+     },
+     "missed": [],
+     "largest_value": {
+      "token embedding": 1.785156488418579,
+      "position embedding": 4.538113594055176,
+      "attention 0": 19.894010003602677,
+      "block 0": 96.34091221001742,
+      "attention 1": 32.25289017075318,
+      "block 1": 622.5073915789097,
+      "attention 2": 8.031307017452937,
+      "block 2": 2480.36668504382,
+      "attention 3": 13.185756019747656,
+      "block 3": 2661.3262545619405,
+      "attention 4": 11.155865593128864,
+      "block 4": 2810.9833444139144,
+      "attention 5": 16.587951363696988,
+      "block 5": 2910.4108089250362,
+      "attention 6": 13.831335024204565,
+      "block 6": 2970.1884059391446,
+      "attention 7": 24.63731116586092,
+      "block 7": 3006.4126257981175,
+      "attention 8": 27.65150364472834,
+      "block 8": 3029.194860268012,
+      "attention 9": 31.765323269639534,
+      "block 9": 3041.130392634926,
+      "attention 10": 54.75858668907603,
+      "block 10": 3044.1427935243532,
+      "attention 11": 2583.650582380315,
+      "block 11": 441.81647095374524,
+      "final state": 316.7535600548997,
+      "logits": 340.0371327339633,
+      "loss": 3.0704883313770304
+     },
+     "tokens": {
+      "positions": 1024,
+      "close_calls": 0,
+      "different_in_close_calls": 0,
+      "errors": 0,
+      "smallest_margin": 0.0002295408421986167,
+      "largest_difference": 3.979039320256561e-13
+     }
+    },
+    "2 x 256": {
+     "limit": 1e-13,
+     "relative_error": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 4.58436161091917e-16,
+      "block 0": 1.0321083026975616e-15,
+      "attention 1": 6.3961919813665216e-15,
+      "block 1": 1.1266845916181444e-15,
+      "attention 2": 1.9734546044003267e-14,
+      "block 2": 3.2977032140778927e-15,
+      "attention 3": 1.887503576636331e-14,
+      "block 3": 3.3008036968771754e-15,
+      "attention 4": 1.8916389980688016e-14,
+      "block 4": 4.4209305957007165e-15,
+      "attention 5": 1.2879334414070031e-14,
+      "block 5": 5.260936011023171e-15,
+      "attention 6": 1.1699972969768395e-14,
+      "block 6": 5.04812323661382e-15,
+      "attention 7": 1.0417145218365366e-14,
+      "block 7": 4.455734914979469e-15,
+      "attention 8": 9.538611540043485e-15,
+      "block 8": 4.41128688533105e-15,
+      "attention 9": 9.612712493966516e-15,
+      "block 9": 4.164518768346336e-15,
+      "attention 10": 9.515340153540619e-15,
+      "block 10": 3.76262646628977e-15,
+      "attention 11": 7.941566753718484e-15,
+      "block 11": 6.771194898678568e-15,
+      "final state": 1.58141765962862e-14,
+      "logits": 2.833161156879465e-14,
+      "loss": 1.1285723454450107e-16
+     },
+     "missed": [],
+     "largest_value": {
+      "token embedding": 1.785156488418579,
+      "position embedding": 4.538113594055176,
+      "attention 0": 18.231145545734368,
+      "block 0": 97.96297285512871,
+      "attention 1": 32.25289017075318,
+      "block 1": 622.5073915789097,
+      "attention 2": 7.692659695529163,
+      "block 2": 2480.36668504382,
+      "attention 3": 11.455243503195407,
+      "block 3": 2661.3262545619405,
+      "attention 4": 12.948814147681942,
+      "block 4": 2810.9833444139144,
+      "attention 5": 12.934302997059898,
+      "block 5": 2910.4108089250362,
+      "attention 6": 12.924034506962489,
+      "block 6": 2970.1884059391446,
+      "attention 7": 27.98963996160643,
+      "block 7": 3006.4126257981175,
+      "attention 8": 22.08633548044084,
+      "block 8": 3029.194860268012,
+      "attention 9": 35.825629778088015,
+      "block 9": 3041.130392634926,
+      "attention 10": 66.76859860815024,
+      "block 10": 3044.1427935243532,
+      "attention 11": 2583.650582380315,
+      "block 11": 406.9476377754828,
+      "final state": 316.7535600548997,
+      "logits": 338.68802347372883,
+      "loss": 7.869928970746709
+     },
+     "tokens": {
+      "positions": 512,
+      "close_calls": 0,
+      "different_in_close_calls": 0,
+      "errors": 0,
+      "smallest_margin": 0.0008358289189516199,
+      "largest_difference": 3.410605131648481e-13
+     }
+    }
+   },
+   "cache_against_whole_sequence": {
+    "1 x 1,024, prompt 960, then single tokens": {
+     "limit": 1e-13,
+     "dynamic": {
+      "relative_error": 5.179932930395798e-14,
+      "tokens": {
+       "positions": 1024,
+       "close_calls": 0,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.0002295408421986167,
+       "largest_difference": 1.2505552149377763e-12
+      },
+      "cache_bytes": 150994944,
+      "missed": false
+     },
+     "static": {
+      "relative_error": 5.179932930395798e-14,
+      "tokens": {
+       "positions": 1024,
+       "close_calls": 0,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.0002295408421986167,
+       "largest_difference": 1.2505552149377763e-12
+      },
+      "cache_bytes": 150994944,
+      "missed": false
+     }
+    },
+    "4 x 192, prompt 128, then single tokens": {
+     "limit": 1e-13,
+     "dynamic": {
+      "relative_error": 2.4192196534822685e-14,
+      "tokens": {
+       "positions": 768,
+       "close_calls": 0,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.0006544130298635764,
+       "largest_difference": 2.2737367544323206e-13
+      },
+      "cache_bytes": 113246208,
+      "missed": false
+     },
+     "static": {
+      "relative_error": 2.4192196534822685e-14,
+      "tokens": {
+       "positions": 768,
+       "close_calls": 0,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.0006544130298635764,
+       "largest_difference": 2.2737367544323206e-13
+      },
+      "cache_bytes": 113246208,
+      "missed": false
+     }
+    },
+    "2 x 300, pieces of different size": {
+     "limit": 1e-13,
+     "dynamic": {
+      "relative_error": 2.5437140910370268e-14,
+      "tokens": {
+       "positions": 600,
+       "close_calls": 0,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.0008358289188663548,
+       "largest_difference": 2.8421709430404007e-13
+      },
+      "cache_bytes": 88473600,
+      "missed": false
+     },
+     "static": {
+      "relative_error": 2.5437140910370268e-14,
+      "tokens": {
+       "positions": 600,
+       "close_calls": 0,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.0008358289188663548,
+       "largest_difference": 2.8421709430404007e-13
+      },
+      "cache_bytes": 88473600,
+      "missed": false
+     }
+    },
+    "1 x 64, only single tokens": {
+     "limit": 1e-13,
+     "dynamic": {
+      "relative_error": 4.240180232102301e-14,
+      "tokens": {
+       "positions": 64,
+       "close_calls": 0,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.01068539533588364,
+       "largest_difference": 1.0800249583553523e-12
+      },
+      "cache_bytes": 9437184,
+      "missed": false
+     },
+     "static": {
+      "relative_error": 4.240180232102301e-14,
+      "tokens": {
+       "positions": 64,
+       "close_calls": 0,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.01068539533588364,
+       "largest_difference": 1.0800249583553523e-12
+      },
+      "cache_bytes": 9437184,
+      "missed": false
+     }
+    }
+   },
+   "greedy_text": [
+    {
+     "prompt": "The memory of a computer is",
+     "text": " a memory that is stored in a computer. The memory of a computer is a memory that is stored in a computer.\n\nThe memory of a computer is a memory that is stored in a computer.\n\nThe memory of a computer is a memory that is stored in a computer.\n\nThe memory of a",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.013698571101798507,
+     "at_new_token": 7,
+     "close_calls": 0
+    },
+    {
+     "prompt": "A wafer is a thin slice of",
+     "text": " paper that is cut into small pieces and then placed on a baking sheet. The wafer is then placed on a baking sheet and the paper is baked for about 30 minutes. The wafer is then placed on a baking sheet and the paper is baked for about 30 minutes.\n\nThe wafer is a thin slice",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.010506833608673105,
+     "at_new_token": 36,
+     "close_calls": 0
+    },
+    {
+     "prompt": "In the year 2050, people will",
+     "text": " be able to buy a home in the United States, and the average home price will be $1,000,000.\n\nThe average home price in the United States is $1,000,000.\n\nThe average home price in the United States is $1,000,000.\n\nThe",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 6.929714011505439e-05,
+     "at_new_token": 43,
+     "close_calls": 0
+    },
+    {
+     "prompt": "The most important thing about writing software is",
+     "text": " that it's easy to understand. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.09530329259939663,
+     "at_new_token": 4,
+     "close_calls": 0
+    },
+    {
+     "prompt": "Once upon a time, there was a small",
+     "text": " group of people who were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.07990641655045749,
+     "at_new_token": 12,
+     "close_calls": 0
+    },
+    {
+     "prompt": "The difference between a cache and main memory is that",
+     "text": " the cache is used to store the data that is stored in the main memory. The main memory is used to store the data that is stored in the main memory.\n\nThe main memory is used to store the data that is stored in the main memory. The main memory is used to store the data that is stored",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.014097160678531395,
+     "at_new_token": 1,
+     "close_calls": 0
+    }
+   ]
+  },
+  "cpu, float32": {
+   "against_hugging_face": {
+    "1 x 1,024": {
+     "this_model_against_float64": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 1.2294982718607227e-06,
+      "block 0": 1.729155016337074e-06,
+      "attention 1": 7.84680168469903e-06,
+      "block 1": 1.121258725552105e-06,
+      "attention 2": 1.5857627739858837e-05,
+      "block 2": 3.31761645204476e-06,
+      "attention 3": 3.144555916736316e-05,
+      "block 3": 5.756935345599015e-06,
+      "attention 4": 1.3902117833230988e-05,
+      "block 4": 4.898630552198482e-06,
+      "attention 5": 1.367473455902455e-05,
+      "block 5": 4.376059662746047e-06,
+      "attention 6": 1.1142069667132382e-05,
+      "block 6": 4.24095260777672e-06,
+      "attention 7": 7.70725972070185e-06,
+      "block 7": 3.8474829415910925e-06,
+      "attention 8": 8.804299428725994e-06,
+      "block 8": 3.964113832310568e-06,
+      "attention 9": 7.049368134567669e-06,
+      "block 9": 3.798737826330095e-06,
+      "attention 10": 6.136123648277696e-06,
+      "block 10": 3.0540689552981703e-06,
+      "attention 11": 1.00443735439008e-05,
+      "block 11": 6.082240719570822e-06,
+      "final state": 3.369258425167297e-05,
+      "logits": 2.9671109449651075e-05,
+      "loss": 1.0054713649659404e-05
+     },
+     "hugging_face_against_float64": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 1.1960045878888748e-06,
+      "block 0": 1.721396146760418e-06,
+      "attention 1": 7.215980312674151e-06,
+      "block 1": 1.0241543682246701e-06,
+      "attention 2": 1.4008360141709854e-05,
+      "block 2": 2.9850147387918412e-06,
+      "attention 3": 3.2363973201730874e-05,
+      "block 3": 7.381122674783872e-06,
+      "attention 4": 1.3800090865048018e-05,
+      "block 4": 4.723032257970571e-06,
+      "attention 5": 1.157165008106202e-05,
+      "block 5": 4.331626436970984e-06,
+      "attention 6": 1.2616372431461988e-05,
+      "block 6": 4.312015294845329e-06,
+      "attention 7": 8.460313750051696e-06,
+      "block 7": 4.319722182269498e-06,
+      "attention 8": 9.777298886087315e-06,
+      "block 8": 5.074085291676741e-06,
+      "attention 9": 6.705355135989919e-06,
+      "block 9": 5.185481795592312e-06,
+      "attention 10": 1.0540953857072687e-05,
+      "block 10": 4.7816277394007e-06,
+      "attention 11": 9.443448562169089e-06,
+      "block 11": 6.892539807434184e-06,
+      "final state": 2.9371704643333825e-05,
+      "logits": 2.968920726104528e-05,
+      "loss": 1.021001049717723e-05
+     },
+     "limit": 1e-05,
+     "relative_error": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 3.6661406092760567e-07,
+      "block 0": 6.432233143071298e-07,
+      "attention 1": 6.133531501883563e-06,
+      "block 1": 7.20226054050931e-07,
+      "attention 2": 1.0963919408270293e-05,
+      "block 2": 2.448531875920664e-06,
+      "attention 3": 1.70901136805846e-05,
+      "block 3": 2.3912363469866058e-06,
+      "attention 4": 8.959795598308446e-06,
+      "block 4": 2.353332077025162e-06,
+      "attention 5": 8.627390006083468e-06,
+      "block 5": 2.92566721961502e-06,
+      "attention 6": 6.90599785126682e-06,
+      "block 6": 3.1229550085422034e-06,
+      "attention 7": 5.622060440127027e-06,
+      "block 7": 3.6838553344190695e-06,
+      "attention 8": 6.592347026413363e-06,
+      "block 8": 4.416291869696812e-06,
+      "attention 9": 4.992669539629205e-06,
+      "block 9": 4.7758222050334934e-06,
+      "attention 10": 9.249625658145115e-06,
+      "block 10": 4.518927959506429e-06,
+      "attention 11": 9.596309688743297e-06,
+      "block 11": 1.0112307860088209e-05,
+      "final state": 2.0553637119155083e-05,
+      "logits": 1.1569355964429994e-05,
+      "loss": 1.5529843311645906e-07
+     },
+     "missed": [
+      "attention 2",
+      "attention 3",
+      "block 11",
+      "final state",
+      "logits"
+     ],
+     "largest_value": {
+      "token embedding": 1.785156488418579,
+      "position embedding": 4.538113594055176,
+      "attention 0": 19.894012451171875,
+      "block 0": 96.34111785888672,
+      "attention 1": 32.252864837646484,
+      "block 1": 622.5067749023438,
+      "attention 2": 8.031271934509277,
+      "block 2": 2480.369384765625,
+      "attention 3": 13.185754776000977,
+      "block 3": 2661.32763671875,
+      "attention 4": 11.155847549438477,
+      "block 4": 2810.984375,
+      "attention 5": 16.58795928955078,
+      "block 5": 2910.41162109375,
+      "attention 6": 13.831344604492188,
+      "block 6": 2970.189208984375,
+      "attention 7": 24.637287139892578,
+      "block 7": 3006.413330078125,
+      "attention 8": 27.651504516601562,
+      "block 8": 3029.195556640625,
+      "attention 9": 31.76532745361328,
+      "block 9": 3041.130859375,
+      "attention 10": 54.758583068847656,
+      "block 10": 3044.14306640625,
+      "attention 11": 2583.650634765625,
+      "block 11": 441.816650390625,
+      "final state": 316.7535705566406,
+      "logits": 340.03753662109375,
+      "loss": 3.0704569816589355
+     },
+     "tokens": {
+      "positions": 1024,
+      "close_calls": 7,
+      "different_in_close_calls": 0,
+      "errors": 0,
+      "smallest_margin": 0.00030517578125,
+      "largest_difference": 0.00020247247505267296
+     }
+    },
+    "2 x 256": {
+     "limit": 1e-05,
+     "relative_error": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 2.543034543220622e-07,
+      "block 0": 6.453383847849395e-07,
+      "attention 1": 3.943813638688556e-06,
+      "block 1": 6.7772722438099e-07,
+      "attention 2": 7.532397957664922e-06,
+      "block 2": 1.637636679771373e-06,
+      "attention 3": 9.642412208521894e-06,
+      "block 3": 2.0596109953961725e-06,
+      "attention 4": 8.192337559910778e-06,
+      "block 4": 1.838423052041147e-06,
+      "attention 5": 7.10465754355336e-06,
+      "block 5": 2.026567296650852e-06,
+      "attention 6": 5.2232051788179765e-06,
+      "block 6": 2.322931840049241e-06,
+      "attention 7": 4.832446443666121e-06,
+      "block 7": 2.417885259630833e-06,
+      "attention 8": 5.490959956367509e-06,
+      "block 8": 2.3410532203051365e-06,
+      "attention 9": 4.980342002707815e-06,
+      "block 9": 2.261629248707441e-06,
+      "attention 10": 6.017072860375446e-06,
+      "block 10": 1.9596921060537112e-06,
+      "attention 11": 3.1742524219900595e-06,
+      "block 11": 3.2266253261179882e-06,
+      "final state": 5.020940670080844e-06,
+      "logits": 1.2595152318669246e-05,
+      "loss": 6.058990696965094e-08
+     },
+     "missed": [
+      "logits"
+     ],
+     "largest_value": {
+      "token embedding": 1.785156488418579,
+      "position embedding": 4.538113594055176,
+      "attention 0": 18.23114776611328,
+      "block 0": 97.96276092529297,
+      "attention 1": 32.252864837646484,
+      "block 1": 622.5067749023438,
+      "attention 2": 7.69265604019165,
+      "block 2": 2480.369384765625,
+      "attention 3": 11.455233573913574,
+      "block 3": 2661.32763671875,
+      "attention 4": 12.948796272277832,
+      "block 4": 2810.984375,
+      "attention 5": 12.93431282043457,
+      "block 5": 2910.41162109375,
+      "attention 6": 12.924017906188965,
+      "block 6": 2970.189208984375,
+      "attention 7": 27.989648818969727,
+      "block 7": 3006.413330078125,
+      "attention 8": 22.0863037109375,
+      "block 8": 3029.195556640625,
+      "attention 9": 35.82563400268555,
+      "block 9": 3041.130859375,
+      "attention 10": 66.7685775756836,
+      "block 10": 3044.14306640625,
+      "attention 11": 2583.650634765625,
+      "block 11": 406.9476623535156,
+      "final state": 316.7535705566406,
+      "logits": 338.6877136230469,
+      "loss": 7.869910717010498
+     },
+     "tokens": {
+      "positions": 512,
+      "close_calls": 5,
+      "different_in_close_calls": 0,
+      "errors": 0,
+      "smallest_margin": 0.000762939453125,
+      "largest_difference": 0.00017264015644968822
+     }
+    }
+   },
+   "cache_against_whole_sequence": {
+    "1 x 1,024, prompt 960, then single tokens": {
+     "limit": 1e-05,
+     "dynamic": {
+      "relative_error": 2.7706158463512344e-05,
+      "tokens": {
+       "positions": 1024,
+       "close_calls": 7,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.00028228759765625,
+       "largest_difference": 0.0006511902357146937
+      },
+      "cache_bytes": 75497472,
+      "missed": true,
+      "error_against_float64": 2.6236863380709654e-06
+     },
+     "static": {
+      "relative_error": 2.7706158463512344e-05,
+      "tokens": {
+       "positions": 1024,
+       "close_calls": 7,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.00028228759765625,
+       "largest_difference": 0.0006511902357146937
+      },
+      "cache_bytes": 75497472,
+      "missed": true,
+      "error_against_float64": 2.6236863380709654e-06
+     },
+     "whole_sequence_against_float64": 2.7572761098698693e-05
+    },
+    "4 x 192, prompt 128, then single tokens": {
+     "limit": 1e-05,
+     "dynamic": {
+      "relative_error": 1.1515132956146253e-05,
+      "tokens": {
+       "positions": 768,
+       "close_calls": 7,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.00063323974609375,
+       "largest_difference": 0.00013859897214274497
+      },
+      "cache_bytes": 56623104,
+      "missed": true
+     },
+     "static": {
+      "relative_error": 1.1515132956146253e-05,
+      "tokens": {
+       "positions": 768,
+       "close_calls": 7,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.00063323974609375,
+       "largest_difference": 0.00013859897214274497
+      },
+      "cache_bytes": 56623104,
+      "missed": true
+     }
+    },
+    "2 x 300, pieces of different size": {
+     "limit": 1e-05,
+     "dynamic": {
+      "relative_error": 1.2917093464022495e-05,
+      "tokens": {
+       "positions": 600,
+       "close_calls": 6,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.000762939453125,
+       "largest_difference": 0.0001721783577295355
+      },
+      "cache_bytes": 44236800,
+      "missed": true
+     },
+     "static": {
+      "relative_error": 1.2917093464022495e-05,
+      "tokens": {
+       "positions": 600,
+       "close_calls": 6,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.000762939453125,
+       "largest_difference": 0.0001721783577295355
+      },
+      "cache_bytes": 44236800,
+      "missed": true
+     }
+    },
+    "1 x 64, only single tokens": {
+     "limit": 1e-05,
+     "dynamic": {
+      "relative_error": 2.2500340018431808e-05,
+      "tokens": {
+       "positions": 64,
+       "close_calls": 1,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.01074981689453125,
+       "largest_difference": 0.000581501742715318
+      },
+      "cache_bytes": 4718592,
+      "missed": true
+     },
+     "static": {
+      "relative_error": 2.2500340018431808e-05,
+      "tokens": {
+       "positions": 64,
+       "close_calls": 1,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.01074981689453125,
+       "largest_difference": 0.000581501742715318
+      },
+      "cache_bytes": 4718592,
+      "missed": true
+     }
+    }
+   },
+   "greedy_text": [
+    {
+     "prompt": "The memory of a computer is",
+     "text": " a memory that is stored in a computer. The memory of a computer is a memory that is stored in a computer.\n\nThe memory of a computer is a memory that is stored in a computer.\n\nThe memory of a computer is a memory that is stored in a computer.\n\nThe memory of a",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.013702392578125,
+     "at_new_token": 7,
+     "close_calls": 0
+    },
+    {
+     "prompt": "A wafer is a thin slice of",
+     "text": " paper that is cut into small pieces and then placed on a baking sheet. The wafer is then placed on a baking sheet and the paper is baked for about 30 minutes. The wafer is then placed on a baking sheet and the paper is baked for about 30 minutes.\n\nThe wafer is a thin slice",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.0103759765625,
+     "at_new_token": 36,
+     "close_calls": 2
+    },
+    {
+     "prompt": "In the year 2050, people will",
+     "text": " be able to buy a home in the United States, and the average home price will be $1,000,000.\n\nThe average home price in the United States is $1,000,000.\n\nThe average home price in the United States is $1,000,000.\n\nThe",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 7.62939453125e-05,
+     "at_new_token": 43,
+     "close_calls": 1
+    },
+    {
+     "prompt": "The most important thing about writing software is",
+     "text": " that it's easy to understand. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.09526824951171875,
+     "at_new_token": 4,
+     "close_calls": 0
+    },
+    {
+     "prompt": "Once upon a time, there was a small",
+     "text": " group of people who were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.0798797607421875,
+     "at_new_token": 12,
+     "close_calls": 0
+    },
+    {
+     "prompt": "The difference between a cache and main memory is that",
+     "text": " the cache is used to store the data that is stored in the main memory. The main memory is used to store the data that is stored in the main memory.\n\nThe main memory is used to store the data that is stored in the main memory. The main memory is used to store the data that is stored",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.01416015625,
+     "at_new_token": 1,
+     "close_calls": 0
+    }
+   ]
+  },
+  "mps, float32": {
+   "against_hugging_face": {
+    "1 x 1,024": {
+     "this_model_against_float64": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 1.2058586230139052e-06,
+      "block 0": 1.9575271581453372e-06,
+      "attention 1": 7.247671395364826e-06,
+      "block 1": 9.384875936914841e-07,
+      "attention 2": 1.4285317996385463e-05,
+      "block 2": 2.641635550341576e-06,
+      "attention 3": 2.384801501553469e-05,
+      "block 3": 4.0582427968171685e-06,
+      "attention 4": 1.7107941953257833e-05,
+      "block 4": 3.926054663018897e-06,
+      "attention 5": 1.3595992395870643e-05,
+      "block 5": 3.7648657558420817e-06,
+      "attention 6": 8.852455419129284e-06,
+      "block 6": 3.350441279187181e-06,
+      "attention 7": 8.711191224014205e-06,
+      "block 7": 3.5393023951102228e-06,
+      "attention 8": 8.39601917836256e-06,
+      "block 8": 4.053777383165058e-06,
+      "attention 9": 5.114234359587593e-06,
+      "block 9": 4.284994964825867e-06,
+      "attention 10": 7.436043526174977e-06,
+      "block 10": 3.951847565934392e-06,
+      "attention 11": 7.596500076347787e-06,
+      "block 11": 5.3786554076863605e-06,
+      "final state": 2.2888449172564545e-05,
+      "logits": 2.9644621900106136e-05,
+      "loss": 2.71012256036318e-07
+     },
+     "hugging_face_against_float64": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 1.2171065241462414e-06,
+      "block 0": 1.9577468416737972e-06,
+      "attention 1": 7.860434414319048e-06,
+      "block 1": 9.279959982669726e-07,
+      "attention 2": 1.64659674116444e-05,
+      "block 2": 2.999488773856093e-06,
+      "attention 3": 2.293572215349734e-05,
+      "block 3": 4.8049770994664456e-06,
+      "attention 4": 1.6862502884627114e-05,
+      "block 4": 4.099149638078795e-06,
+      "attention 5": 1.3088302858012004e-05,
+      "block 5": 4.081814661325122e-06,
+      "attention 6": 8.919759475444554e-06,
+      "block 6": 4.082152284756722e-06,
+      "attention 7": 7.15865967013182e-06,
+      "block 7": 3.703422686381579e-06,
+      "attention 8": 7.836939070952805e-06,
+      "block 8": 3.64049166862301e-06,
+      "attention 9": 5.649500539757924e-06,
+      "block 9": 3.5090633307900663e-06,
+      "attention 10": 4.826633993056541e-06,
+      "block 10": 3.3186450713896136e-06,
+      "attention 11": 9.914544022929678e-06,
+      "block 11": 1.0460130835861234e-05,
+      "final state": 2.4263483077709932e-05,
+      "logits": 2.9701761402294484e-05,
+      "loss": 3.806698475957785e-08
+     },
+     "limit": 1e-05,
+     "relative_error": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 4.378367408001604e-07,
+      "block 0": 6.341870452670295e-07,
+      "attention 1": 4.395815228219227e-06,
+      "block 1": 7.448592802950373e-07,
+      "attention 2": 1.208238776064504e-05,
+      "block 2": 2.1543635229142773e-06,
+      "attention 3": 1.1898494909473402e-05,
+      "block 3": 3.1495819465815676e-06,
+      "attention 4": 8.04121001841534e-06,
+      "block 4": 2.5175993486044783e-06,
+      "attention 5": 8.95577668800379e-06,
+      "block 5": 3.0198851186981484e-06,
+      "attention 6": 6.5942265437262475e-06,
+      "block 6": 2.5841465199533693e-06,
+      "attention 7": 6.454449797631899e-06,
+      "block 7": 2.906836873942396e-06,
+      "attention 8": 6.4585785595448016e-06,
+      "block 8": 2.9605314635523986e-06,
+      "attention 9": 4.132296373284648e-06,
+      "block 9": 2.874376242592518e-06,
+      "attention 10": 1.0359841618038677e-05,
+      "block 10": 2.4811744897073985e-06,
+      "attention 11": 9.148024184818591e-06,
+      "block 11": 7.794249176951976e-06,
+      "final state": 2.5692367332767462e-05,
+      "logits": 1.0441697114081798e-05,
+      "loss": 2.3294528014426457e-07
+     },
+     "missed": [
+      "attention 10",
+      "attention 2",
+      "attention 3",
+      "final state",
+      "logits"
+     ],
+     "largest_value": {
+      "token embedding": 1.785156488418579,
+      "position embedding": 4.538113594055176,
+      "attention 0": 19.894018173217773,
+      "block 0": 96.34115600585938,
+      "attention 1": 32.252864837646484,
+      "block 1": 622.5068359375,
+      "attention 2": 8.031291961669922,
+      "block 2": 2480.368896484375,
+      "attention 3": 13.185752868652344,
+      "block 3": 2661.327392578125,
+      "attention 4": 11.155839920043945,
+      "block 4": 2810.984130859375,
+      "attention 5": 16.58797836303711,
+      "block 5": 2910.411376953125,
+      "attention 6": 13.831323623657227,
+      "block 6": 2970.18896484375,
+      "attention 7": 24.637319564819336,
+      "block 7": 3006.4130859375,
+      "attention 8": 27.65152931213379,
+      "block 8": 3029.1953125,
+      "attention 9": 31.765304565429688,
+      "block 9": 3041.130615234375,
+      "attention 10": 54.75859451293945,
+      "block 10": 3044.142822265625,
+      "attention 11": 2583.650634765625,
+      "block 11": 441.816650390625,
+      "final state": 316.75360107421875,
+      "logits": 340.03753662109375,
+      "loss": 3.070488214492798
+     },
+     "tokens": {
+      "positions": 1024,
+      "close_calls": 7,
+      "different_in_close_calls": 0,
+      "errors": 0,
+      "smallest_margin": 0.00026702880859375,
+      "largest_difference": 0.00019054434477538962
+     }
+    },
+    "2 x 256": {
+     "limit": 1e-05,
+     "relative_error": {
+      "token embedding": 0.0,
+      "position embedding": 0.0,
+      "attention 0": 2.682711397292782e-07,
+      "block 0": 5.860308658806482e-07,
+      "attention 1": 4.328564688358676e-06,
+      "block 1": 6.508110495541684e-07,
+      "attention 2": 9.374393556452208e-06,
+      "block 2": 1.8601584267156513e-06,
+      "attention 3": 9.7962981991431e-06,
+      "block 3": 1.5473492691198711e-06,
+      "attention 4": 9.422447544109703e-06,
+      "block 4": 1.9969345600837244e-06,
+      "attention 5": 8.95577668800379e-06,
+      "block 5": 2.075187213652821e-06,
+      "attention 6": 6.075679893850957e-06,
+      "block 6": 2.265954963857081e-06,
+      "attention 7": 6.454449797631899e-06,
+      "block 7": 2.12018632156497e-06,
+      "attention 8": 5.323240620719187e-06,
+      "block 8": 2.1320762105844343e-06,
+      "attention 9": 6.1385748521594605e-06,
+      "block 9": 2.305195935919213e-06,
+      "attention 10": 3.445535933157047e-06,
+      "block 10": 1.9284171131107082e-06,
+      "attention 11": 2.403434405457816e-06,
+      "block 11": 2.45465678096716e-06,
+      "final state": 5.7530972261440895e-06,
+      "logits": 1.4811487676161526e-05,
+      "loss": 0.0
+     },
+     "missed": [
+      "logits"
+     ],
+     "largest_value": {
+      "token embedding": 1.785156488418579,
+      "position embedding": 4.538113594055176,
+      "attention 0": 18.231143951416016,
+      "block 0": 97.96280670166016,
+      "attention 1": 32.252864837646484,
+      "block 1": 622.5068359375,
+      "attention 2": 7.692663192749023,
+      "block 2": 2480.368896484375,
+      "attention 3": 11.455255508422852,
+      "block 3": 2661.327392578125,
+      "attention 4": 12.948801040649414,
+      "block 4": 2810.984130859375,
+      "attention 5": 12.93429946899414,
+      "block 5": 2910.411376953125,
+      "attention 6": 12.924018859863281,
+      "block 6": 2970.18896484375,
+      "attention 7": 27.989635467529297,
+      "block 7": 3006.4130859375,
+      "attention 8": 22.086322784423828,
+      "block 8": 3029.1953125,
+      "attention 9": 35.82565689086914,
+      "block 9": 3041.130615234375,
+      "attention 10": 66.76859283447266,
+      "block 10": 3044.142822265625,
+      "attention 11": 2583.650634765625,
+      "block 11": 406.9475402832031,
+      "final state": 316.75360107421875,
+      "logits": 338.6877746582031,
+      "loss": 7.869928359985352
+     },
+     "tokens": {
+      "positions": 512,
+      "close_calls": 5,
+      "different_in_close_calls": 0,
+      "errors": 0,
+      "smallest_margin": 0.000762939453125,
+      "largest_difference": 0.00019054434477538962
+     }
+    }
+   },
+   "cache_against_whole_sequence": {
+    "1 x 1,024, prompt 960, then single tokens": {
+     "limit": 1e-05,
+     "dynamic": {
+      "relative_error": 2.772871248576516e-05,
+      "tokens": {
+       "positions": 1024,
+       "close_calls": 7,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.000274658203125,
+       "largest_difference": 0.0006364151056459377
+      },
+      "cache_bytes": 75497472,
+      "missed": true,
+      "error_against_float64": 2.954991779160125e-06
+     },
+     "static": {
+      "relative_error": 2.772871248576516e-05,
+      "tokens": {
+       "positions": 1024,
+       "close_calls": 7,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.000274658203125,
+       "largest_difference": 0.0006364151056459377
+      },
+      "cache_bytes": 75497472,
+      "missed": true,
+      "error_against_float64": 2.954991779160125e-06
+     },
+     "whole_sequence_against_float64": 2.752642753645244e-05
+    },
+    "4 x 192, prompt 128, then single tokens": {
+     "limit": 1e-05,
+     "dynamic": {
+      "relative_error": 3.345851948445065e-05,
+      "tokens": {
+       "positions": 768,
+       "close_calls": 7,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.00063323974609375,
+       "largest_difference": 0.00041293579857892837
+      },
+      "cache_bytes": 56623104,
+      "missed": true
+     },
+     "static": {
+      "relative_error": 3.345851948445065e-05,
+      "tokens": {
+       "positions": 768,
+       "close_calls": 7,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.00063323974609375,
+       "largest_difference": 0.00041293579857892837
+      },
+      "cache_bytes": 56623104,
+      "missed": true
+     }
+    },
+    "2 x 300, pieces of different size": {
+     "limit": 1e-05,
+     "dynamic": {
+      "relative_error": 2.8253401347101426e-05,
+      "tokens": {
+       "positions": 600,
+       "close_calls": 6,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.000762939453125,
+       "largest_difference": 0.00035908357071434693
+      },
+      "cache_bytes": 44236800,
+      "missed": true
+     },
+     "static": {
+      "relative_error": 2.8253401347101426e-05,
+      "tokens": {
+       "positions": 600,
+       "close_calls": 6,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.000762939453125,
+       "largest_difference": 0.00035908357071434693
+      },
+      "cache_bytes": 44236800,
+      "missed": true
+     }
+    },
+    "1 x 64, only single tokens": {
+     "limit": 1e-05,
+     "dynamic": {
+      "relative_error": 2.2546696780453313e-05,
+      "tokens": {
+       "positions": 64,
+       "close_calls": 1,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.0107421875,
+       "largest_difference": 0.0006337010893844308
+      },
+      "cache_bytes": 4718592,
+      "missed": true
+     },
+     "static": {
+      "relative_error": 2.2546696780453313e-05,
+      "tokens": {
+       "positions": 64,
+       "close_calls": 1,
+       "different_in_close_calls": 0,
+       "errors": 0,
+       "smallest_margin": 0.0107421875,
+       "largest_difference": 0.0006337010893844308
+      },
+      "cache_bytes": 4718592,
+      "missed": true
+     }
+    }
+   },
+   "greedy_text": [
+    {
+     "prompt": "The memory of a computer is",
+     "text": " a memory that is stored in a computer. The memory of a computer is a memory that is stored in a computer.\n\nThe memory of a computer is a memory that is stored in a computer.\n\nThe memory of a computer is a memory that is stored in a computer.\n\nThe memory of a",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.0136871337890625,
+     "at_new_token": 7,
+     "close_calls": 0
+    },
+    {
+     "prompt": "A wafer is a thin slice of",
+     "text": " paper that is cut into small pieces and then placed on a baking sheet. The wafer is then placed on a baking sheet and the paper is baked for about 30 minutes. The wafer is then placed on a baking sheet and the paper is baked for about 30 minutes.\n\nThe wafer is a thin slice",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.0103912353515625,
+     "at_new_token": 36,
+     "close_calls": 2
+    },
+    {
+     "prompt": "In the year 2050, people will",
+     "text": " be able to buy a home in the United States, and the average home price will be $1,000,000.\n\nThe average home price in the United States is $1,000,000.\n\nThe average home price in the United States is $1,000,000.\n\nThe",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 5.340576171875e-05,
+     "at_new_token": 43,
+     "close_calls": 1
+    },
+    {
+     "prompt": "The most important thing about writing software is",
+     "text": " that it's easy to understand. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you're doing. It's easy to understand what you",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.09527587890625,
+     "at_new_token": 4,
+     "close_calls": 0
+    },
+    {
+     "prompt": "Once upon a time, there was a small",
+     "text": " group of people who were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They were trying to get out of the house. They",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.07990264892578125,
+     "at_new_token": 12,
+     "close_calls": 0
+    },
+    {
+     "prompt": "The difference between a cache and main memory is that",
+     "text": " the cache is used to store the data that is stored in the main memory. The main memory is used to store the data that is stored in the main memory.\n\nThe main memory is used to store the data that is stored in the main memory. The main memory is used to store the data that is stored",
+     "new_tokens": 64,
+     "first_different_token": {
+      "none": null,
+      "dynamic": null,
+      "static": null
+     },
+     "errors": 0,
+     "smallest_margin": 0.01413726806640625,
+     "at_new_token": 1,
+     "close_calls": 0
+    }
+   ]
+  }
+ }
+}
