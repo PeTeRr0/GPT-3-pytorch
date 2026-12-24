@@ -82,7 +82,7 @@ These texts were written by GPT-2. Many of their statements are wrong, and most 
 | Apple GPU | 4 x 960 | 389.20 (384.17 to 398.42), 402.80 | 17.47 (17.11 to 17.65), 17.81 | 11.08 (10.96 to 11.13), 11.24 |
 <!-- end -->
 
-378 single steps for each value. Without a cache, every step takes longer than the one before, because the text grows. There, the middle half and the 95th percentile show this growth and not irregular steps.
+378 single steps for each value. Without a cache, the steps become longer as the text grows, and for 4 x 960 on the CPU also because the computer becomes warm. There, the middle half and the 95th percentile show this growth and not irregular steps.
 
 <!-- ratios -->
 | Device | Batch x prompt | Dynamic cache against no cache | Static cache against no cache | Static cache against dynamic cache |
@@ -138,7 +138,7 @@ Ratio of the median times per token, calculated within each round: median (lowes
 | Apple GPU | 4 x 960 | 0.0 + 355.3 | 0.0 + 361.9 | 3.3 + 362.0 |
 <!-- end -->
 
-Setup is the time to reserve the cache, and prefill is the calculation of the prompt. A cache does not help here. It costs a little, because the keys and values have to be stored.
+Setup is the time to reserve the cache, and prefill is the calculation of the prompt. A cache does not help here, and it usually costs a little, because the keys and values have to be stored. With the static cache, the first token is 3% to 5% slower in 13 of 20 cells, and with the dynamic cache 3% to 4% in 4 of 20. The others show no clear difference.
 
 ### Complete text
 
@@ -226,27 +226,33 @@ All sequences of a batch together, without setup and prefill.
 ### Why a batch of 2 is slow on the CPU
 
 <!-- rows -->
-| One matrix product on the CPU, median in microseconds | 1 row | 2 rows | 3 rows | 4 rows | 8 rows |
+| Matrix products of one step on the CPU, median | 1 row | 2 rows | 3 rows | 4 rows | 8 rows |
 | --- | --- | --- | --- | --- | --- |
-| attention input | 33 | 168 | 165 | 166 | 157 |
-| attention output | 12 | 54 | 54 | 54 | 54 |
-| MLP, first layer | 43 | 289 | 301 | 301 | 244 |
-| MLP, second layer | 47 | 257 | 261 | 260 | 257 |
+| attention input, 12 times | 1.6 ms | 5.1 ms | 5.1 ms | 5.1 ms | 4.4 ms |
+| attention output, 12 times | 0.6 ms | 1.7 ms | 1.7 ms | 1.7 ms | 1.7 ms |
+| MLP, first layer, 12 times | 2.1 ms | 7.2 ms | 7.2 ms | 7.2 ms | 5.8 ms |
+| MLP, second layer, 12 times | 2.3 ms | 7.7 ms | 7.8 ms | 7.8 ms | 7.8 ms |
+| output layer | 2.7 ms | 6.7 ms | 6.8 ms | 6.8 ms | 6.8 ms |
+| **All matrix products of one step** | **9.3 ms** | **28.4 ms** | **28.5 ms** | **28.5 ms** | **26.4 ms** |
 <!-- end -->
 
-With a cache, one step multiplies one row per sequence with every weight matrix. From one row to two, the time jumps to about 4 to 7 times, and then it hardly changes up to eight rows. PyTorch seems to use another routine for a single row; this was not examined further. This table was measured after the others and was not planned.
+With a cache, one step multiplies one row per sequence with every weight matrix. From one row to two, all products together take 19 ms longer. The whole step takes 20 ms longer (1 x 128 against 2 x 128 with the static cache), so this is nearly the whole difference. From two to eight rows, the time hardly changes. PyTorch seems to use another routine for a single row; this was not examined further. This table was measured after the others and was not planned.
 
 ### Why the dynamic cache has slow and fast steps on the CPU
 
 <!-- faults -->
 | Batch x prompt | One tensor of the cache | Dynamic cache, the new tensor needs one page more | Dynamic cache, the same number of pages | Static cache |
 | --- | --- | --- | --- | --- |
-| 1 x 960 | 2.8 MB | 4,440 page faults, 18.1 ms | 0 page faults, 14.6 ms | 0 page faults, 12.1 ms |
-| 4 x 512 | 6.1 MB | 4,812 page faults, 41.8 ms | 402 page faults, 40.3 ms | 0 page faults, 34.2 ms |
-| 4 x 960 | 11.3 MB | 16,951 page faults, 58.8 ms | 1,476 page faults, 47.5 ms | 0 page faults, 36.9 ms |
+| 1 x 960 | 2.8 MB | 4,255 page faults, 17.5 ms | 0 page faults, 14.7 ms | 0 page faults, 12.2 ms |
+| 4 x 512 | 6.1 MB | 4,812 page faults, 42.4 ms | 402 page faults, 40.6 ms | 0 page faults, 34.5 ms |
+| 4 x 960 | 11.3 MB | 16,951 page faults, 63.2 ms | 1,476 page faults, 49.5 ms | 0 page faults, 37.3 ms |
 <!-- end -->
 
-A page fault means here that macOS has to give the process a new page of 16 KB. Every step of the dynamic cache creates 24 new tensors: keys and values for 12 layers. If the block that the layer before has just freed is large enough, it is used again. If the new tensor needs one page more, fresh memory is needed. In the main measurement of 4 x 960, the median is 47 ms for steps of the first kind and 59 ms for the others. This table was measured after the others and was not planned.
+A page fault means here that macOS has to give the process a new page of 16 KB. Every step of the dynamic cache creates 24 new tensors: keys and values for 12 layers. If the block that the layer before has just freed is large enough, it is used again. If the new tensor needs one page more, fresh memory is needed. In the main measurement of 4 x 960, the median is 47 ms for steps of the first kind and 59 ms for the others.
+
+**This needs large tensors and a lack of other free blocks.** In the main measurement, the effect is clear for 1 x 960, 2 x 512 and 4 x 960. For 4 x 512 both kinds of steps take 39 ms there, and in the table above, 13 of the 27 steps that need one page more still found almost all their memory in older blocks. For smaller caches there is no difference.
+
+This table was measured after the others and was not planned.
 
 ### Conditions
 
@@ -264,6 +270,8 @@ A page fault means here that macOS has to give the process a new page of 16 KB. 
 <!-- end -->
 
 Every measurement started on mains power and with the thermal state "nominal". The static cache was measured twice for two cells, here and in the question about its size. The two medians differ by less than 0.5%.
+
+**One case warmed the computer.** Without a cache, all six measurements of 4 x 960 on the CPU ended in the thermal state "fair". The tenth step was already 10% slower than the first, although the text was only 1% longer. Compared with the first step, the static cache would be 26 times as fast and not 30 times. By the rules, heat belongs to the method that makes it.
 
 ## Memory
 
@@ -312,6 +320,8 @@ Every measurement started on mains power and with the thermal state "nominal". T
 
 Median of three runs, above what the process held before the text: the weights and what the libraries keep. The dynamic cache holds only the prompt while it is calculated, so its temporary part is counted above that. The value of the counter was read after every operation.
 
+PyTorch reserves memory on the GPU in large blocks: 1.0 GB in every case, but 2.0 GB with the dynamic cache for 4 x 960. The reason was not examined.
+
 ### Process memory on the CPU
 
 <!-- process -->
@@ -339,9 +349,10 @@ Median of three runs, above what the process held before the text: the weights a
 
 This is what macOS charges to the process. **It hides small tensors:** the dynamic cache for 1 x 512 holds 40 MB, but the process does not grow by them, because macOS already keeps free blocks for it. [protocol_addition.md](../protocol_addition.md) explains this. No conclusion rests on this table.
 
-## What changed after the rules were written
+## What turned out differently
 
 - **Memory in use on the CPU was added,** before any final measurement. The reason is in [protocol_addition.md](../protocol_addition.md). A first memory run was stopped after nine measurements, and its values were not used.
+- **One case missed the check of the memory.** When the text is finished, the memory in use may have grown only by the cache and 4 MB. On the GPU, it grew by 7.9 MB more than the dynamic cache for 4 x 128, in all three runs. The reason was not examined. All other cases stay within the limit.
 - **The tables about matrix products and page faults were added afterwards,** to explain two unexpected values.
 - Everything else follows the rules.
 
@@ -354,5 +365,5 @@ This is what macOS charges to the process. **It hides small tensors:** the dynam
 | `latency.csv` | The values of all cells for a spreadsheet |
 | `memory.json` | All 126 memory measurements |
 | `parity.json` | Comparison with Hugging Face, cache against no cache, and the greedy texts |
-| `explain.json` | Times of the single matrix products, and time and page faults of single steps |
+| `explain.json` | Times of the matrix products of a step, and time and page faults of single steps |
 | `figures.json` | Which raw files the figures were drawn from |

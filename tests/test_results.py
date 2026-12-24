@@ -30,7 +30,8 @@ def data():
 
 
 def test_the_rules_are_the_ones_from_before_the_measurements():
-    assert hashlib.sha256((ROOT / "docs/protocol.md").read_bytes()).hexdigest() == "7e8370d2d9cb3b8ba3ad5434ebac05e2319517f51aea64746d762c46936f5860"
+    expected = {"protocol.md": "7e8370d2d9cb3b8ba3ad5434ebac05e2319517f51aea64746d762c46936f5860", "protocol_addition.md": "67c2467185d6ac36f6c3966f94ebde153ef945efa8efe39ad8e4589115dfb0de"}
+    assert {name: hashlib.sha256((ROOT / "docs" / name).read_bytes()).hexdigest() for name in expected} == expected
 
 
 def test_the_latency_run_is_complete_and_followed_the_rules(data):
@@ -60,7 +61,9 @@ def test_the_memory_run_is_complete_and_agrees_with_the_formula(data):
         places = {"none": 0, "dynamic": r["prompt"] + 63, "static": r["prompt"] + 64, "static-full": 1024}[r["method"]]
         assert r["cache_allocated_bytes"] == kv_bytes(GPT2_SMALL, r["batch"], places) and r["weights_bytes"] == weights
         assert r["cache_used_bytes"] == (kv_bytes(GPT2_SMALL, r["batch"], r["prompt"] + 63) if places else 0)
-        assert -MB < r["after_bytes"] - r["before_bytes"] - r["cache_allocated_bytes"] < 8 * MB
+        # protocol_addition.md allows 4 MB. One case missed it, and docs/results says so.
+        missed = (r["device"], r["batch"], r["prompt"], r["method"]) == ("mps", 4, 128, "dynamic")
+        assert (4 if missed else -1) * MB < r["after_bytes"] - r["before_bytes"] - r["cache_allocated_bytes"] < (8 if missed else 4) * MB
 
 
 def test_the_numerical_comparison_is_complete(data):
@@ -73,6 +76,7 @@ def test_the_numerical_comparison_is_complete(data):
             assert c["limit"] == limit and c["missed"] == sorted(n for n, e in c["relative_error"].items() if not e < limit) and c["tokens"]["errors"] == 0
         for c in r["cache_against_whole_sequence"].values():
             assert c["limit"] == limit and all(c[m]["missed"] == (not c[m]["relative_error"] < limit) and c[m]["tokens"]["errors"] == 0 for m in ("dynamic", "static"))
+        assert len(r["greedy_text"]) == 6 and all(set(t["first_different_token"].values()) == {None} and t["errors"] == 0 for t in r["greedy_text"])
 
 
 def test_the_figures_and_the_csv_were_made_from_these_results(data, tmp_path):
@@ -103,8 +107,8 @@ def numbers_in_the_text(data) -> dict[str, list[str]]:
     total = [v["total"]["ratio"] for v in gain.values()]
     slower = [100 * (v["token"]["ratio"] - 1) for v in copying.values()]
     either = [v["token"]["ratio"] for pair in (("none", "dynamic"), ("none", "static")) for v in ratios[pair].values()]
-    products = data["explain"]["matrix_product_microseconds"]
-    one, two = (max(statistics.median(r[n]) for r in products.values()) for n in ("1", "2"))
+    products = {int(n): sum(statistics.median(times) for times in r.values()) for n, r in data["explain"]["matrix_products_ms"].items()}
+    page = data["explain"]["page_bytes"]
     float32 = {k.split(",")[0]: r for k, r in data["parity"]["results"].items() if "float32" in k}
     ours, theirs, whole, cached = {}, {}, {}, {}
     for device, r in float32.items():
@@ -114,26 +118,55 @@ def numbers_in_the_text(data) -> dict[str, list[str]]:
         whole[device], cached[device] = c["whole_sequence_against_float64"], c["static"]["error_against_float64"]
     extra = {k: (v["decode_peak_bytes"] - v["before_bytes"] - v["cache_allocated_bytes"]) / MB for k, v in used.items()}
     prompt = [report.parts(data, d, b, p, m, "prefill")["temporary"] / MB for d in plan.DEVICES for b, p in plan.MEMORY_CELLS for m in report.METHODS]
-    left = [(v["after_bytes"] - v["before_bytes"] - v["cache_allocated_bytes"]) / MB for k, v in used.items() if k[0] == "cpu" and k[3] != "none"]
+    left = {d: sorted((v["after_bytes"] - v["before_bytes"] - v["cache_allocated_bytes"]) / MB for k, v in used.items() if k[0] == d and k[3] != "none") for d in plan.DEVICES}
     big = ("cpu", 4, 960)
-    above = {m: (used[(*big, m)]["decode_peak_bytes"] - used[(*big, m)]["before_bytes"]) / MB for m in ("none", "static")}
+    peak = {k: {phase: (v[f"{phase}_peak_bytes"] - v["before_bytes"]) / MB for phase in ("prefill", "decode")} for k, v in used.items()}
+    above = {m: max(peak[(*big, m)].values()) for m in report.METHODS}
     weights = used["cpu", 1, 128, "none"]["weights_bytes"]
-    steps = {True: [], False: []}  # of the main run: has the freed block enough pages for the new tensor?
-    for r in data["latency"]:
-        if (r["device"], r["batch"], r["prompt"], r["method"]) == (*big, "dynamic"):
-            for i, t in enumerate(r["decode_ms"][4:], 4):
-                steps[explain.pages(GPT2_SMALL, 4, 960 + i) == explain.pages(GPT2_SMALL, 4, 961 + i)].append(t)
-    fits, needs = statistics.median(steps[True]), statistics.median(steps[False])
-    faults = data["explain"]["page_faults"]["4 x 960"]["dynamic"]
+
+    def by_pages(batch, prompt):
+        """Median step of the dynamic cache in the main run: the freed block has enough pages for the new tensor, or not."""
+        steps = {True: [], False: []}
+        for r in data["latency"]:
+            if (r["device"], r["batch"], r["prompt"], r["method"]) == ("cpu", batch, prompt, "dynamic"):
+                for i, t in enumerate(r["decode_ms"][4:], 4):
+                    steps[explain.pages(GPT2_SMALL, batch, prompt + i, page) == explain.pages(GPT2_SMALL, batch, prompt + i + 1, page)].append(t)
+        return statistics.median(steps[True]), statistics.median(steps[False])
+
+    (fits, needs), (half_fits, half_needs) = by_pages(4, 960), by_pages(4, 512)
+    faults, half = (data["explain"]["page_faults"][c]["dynamic"] for c in ("4 x 960", "4 x 512"))
+    half = [s["faults"] for s in half if not s["fits"]]
+    runs = [r for r in data["latency"] if (r["device"], r["batch"], r["prompt"], r["method"]) == (*big, "none")]
+    first, tenth = (statistics.median(r["decode_ms"][i] for r in runs) for i in (0, 9))
+    late = {m: sorted(100 * (1 / v["first_token"]["ratio"] - 1) for v in ratios["none", m].values() if v["first_token"]["verdict"] == "slower") for m in ("dynamic", "static")}
+    after_cache = sum(b * (t - pieces[0]) for b, t, pieces in ((1, 1024, [960]), (4, 192, [128]), (2, 300, [1]), (1, 64, [1])))
+    driver = {k: v["gpu_driver_bytes"] / 2**30 for k, v in used.items() if k[0] == "mps"}
     tidy = lambda x: f"{x:.1e}".replace("e-0", "e-")  # noqa: E731
 
     # What the sentences say without a number
     assert {v["token"]["verdict"] for pair in ratios.values() for v in pair.values()} == {"faster"}  # every cache is faster in every cell, and the static one is the fastest
-    assert not [k for k, v in gain.items() if v["first_token"]["verdict"] == "faster"] and max(abs(1 - v["first_token"]["ratio"]) for v in gain.values()) < 0.06
+    assert not [k for pair in (("none", "dynamic"), ("none", "static")) for k, v in ratios[pair].items() if v["first_token"]["verdict"] == "faster"]
+    for pair in (("none", "dynamic"), ("none", "static")):
+        for d in plan.DEVICES:
+            for b, prompts in ((1, (32, 128, 256, 512, 960)), (2, (128, 512)), (4, (128, 512, 960))):  # longer texts gain more
+                found = [ratios[pair][d, b, p]["token"]["ratio"] for p in prompts]
+                assert found == sorted(found)
+            assert all(ratios[pair][d, 4, p]["token"]["ratio"] > ratios[pair][d, 1, p]["token"]["ratio"] for p in (128, 512, 960))  # and four texts more than one
+    assert sum(v["total"]["ratio"] < v["token"]["ratio"] for pair in (("none", "dynamic"), ("none", "static")) for v in ratios[pair].values()) >= 0.9 * 40  # "usually"
+    for (d, b, p, m), v in peak.items():  # with a cache the prompt is the highest point, except for the dynamic one after 128 tokens
+        assert (v["prefill"] > v["decode"]) == (m != "none" and (m, p) != ("dynamic", 128)), (d, b, p, m)
+    assert [round(v) for k, v in driver.items() if k != ("mps", 4, 960, "dynamic")] == [1] * (len(driver) - 1) and round(driver["mps", 4, 960, "dynamic"]) == 2
+    assert 2.8 < above["static"] / above["none"] < 3.2 and 2.8 < above["dynamic"] / above["none"] < 3.2
+    assert tidy(ours["mps"]) == tidy(theirs["mps"]) and {r["conditions"]["thermal"] for r in runs} == {1}
+    for b, p in ((1, 960), (2, 512)):
+        assert by_pages(b, p)[1] > 1.05 * by_pages(b, p)[0]
+    for b, p in ((1, 32), (1, 128), (1, 256), (1, 512), (2, 128), (4, 128)):
+        assert abs(by_pages(b, p)[1] / by_pages(b, p)[0] - 1) < 0.02
+    assert max(products[n] / products[2] for n in (3, 4, 8)) < 1.1 and min(products[n] / products[2] for n in (3, 4, 8)) > 0.9
     assert cells["cpu", 2, 512, "static"]["tokens_per_second"] < cells["cpu", 1, 512, "static"]["tokens_per_second"]
     assert cells["cpu", 2, 128, "static"]["tokens_per_second"] < cells["cpu", 1, 128, "static"]["tokens_per_second"]
     assert not sum(c[key]["different_in_close_calls"] for r in data["parity"]["results"].values() for c in [*r["against_hugging_face"].values(), *(x[m] for x in r["cache_against_whole_sequence"].values() for m in ("dynamic", "static"))] for key in ("tokens",))
-    assert max(cached.values()) < min(whole.values()) and max(statistics.median(r["8"]) / statistics.median(r["2"]) for r in products.values()) < 1.2
+    assert max(cached.values()) < min(whole.values())
     assert {v["token"]["verdict"] for v in data["capacity_ratio"].values()} == {"no clear difference"}
     assert all(abs(data["capacity"][d, b, p, "static"]["token_ms"] / cells[d, b, p, "static"]["token_ms"] - 1) < 0.005 for d in plan.DEVICES for b, p in plan.CAPACITY.cells)
     assert statistics.median(s["faults"] / (24 * s["pages"]) for s in faults if not s["fits"]) > 0.95 and max(s["faults"] for s in faults if s["fits"]) < 0.1 * 24 * faults[0]["pages"]
@@ -145,7 +178,9 @@ def numbers_in_the_text(data) -> dict[str, list[str]]:
         "README.md": [
             f"each new token comes {min(either):.0f} to {max(either):.0f} times as fast",
             f"With the dynamic cache, a token takes {min(slower):.0f}% to {max(slower):.0f}% longer than with the static one.",
-            f"{kv_bytes(GPT2_SMALL, 4, 1024) / MB:.0f} MB for four sequences of 1,024 tokens, which is {kv_bytes(GPT2_SMALL, 4, 1024) / weights:.0%} of the size of the model",
+            f"the cache for four sequences of 1,024 tokens takes {kv_bytes(GPT2_SMALL, 4, 1024) / MB:.0f} MB, which is {kv_bytes(GPT2_SMALL, 4, 1024) / weights:.0%} of the size of the model",
+            f"macOS {data['latency_environment']['environment']['macos']}, PyTorch {data['latency_environment']['environment']['packages']['torch']}, float32, {data['latency_environment']['threads']} threads on the CPU",
+            f"The first token comes up to {max(max(v) for v in late.values()):.0f}% later with a cache.", f"Of the 6,448 positions, {2 * after_cache:,} use keys and values from a cache",
             f"after a prompt of 32 tokens, a new token comes {gain['cpu', 1, 32]['token']['ratio']:.1f} times as fast on the CPU and {gain['mps', 1, 32]['token']['ratio']:.1f} times as fast on the GPU. "
             f"For four sequences with 960 tokens it is {gain['cpu', 4, 960]['token']['ratio']:.0f} and {gain['mps', 4, 960]['token']['ratio']:.0f} times.",
             f"the static cache is {min(total):.1f} to {max(total):.1f} times as fast",
@@ -154,15 +189,16 @@ def numbers_in_the_text(data) -> dict[str, list[str]]:
             f"{tidy(ours['cpu'])} and {tidy(theirs['cpu'])} on the CPU, and {tidy(ours['mps'])} for both on the GPU", f"{tidy(cached['cpu'])} against {tidy(whole['cpu'])} on the CPU",
             f"one token takes {cells['cpu', 1, 32, 'none']['token_ms']:.0f} ms after a prompt of 32 tokens and {cells['cpu', 1, 960, 'none']['token_ms']:.0f} ms after 960. "
             f"With the static cache it is {cells['cpu', 1, 32, 'static']['token_ms']:.1f} ms and {cells['cpu', 1, 960, 'static']['token_ms']:.1f} ms.",
-            f"three of four steps take {needs:.0f} ms and every fourth one {fits:.0f} ms", f"The static cache needs {cells[(*big, 'static')]['token_ms']:.0f} ms",
+            f"Three of four steps take {needs:.0f} ms and every fourth one {fits:.0f} ms", f"The static cache needs {cells[(*big, 'static')]['token_ms']:.0f} ms",
             f"about {round(statistics.median(s['faults'] for s in faults if not s['fits']), -3):,.0f} new pages",
             f"{cells['mps', 1, 512, 'none']['tokens_per_second']:.0f} to {cells['mps', 4, 512, 'none']['tokens_per_second']:.0f} tokens per second on the GPU, for one sequence and for four",
             f"four sequences on the GPU get {cells['mps', 4, 512, 'static']['tokens_per_second'] / cells['mps', 1, 512, 'static']['tokens_per_second']:.1f} times as many tokens per second as one",
             f"{cells['cpu', 2, 512, 'static']['tokens_per_second']:.0f} tokens per second instead of {cells['cpu', 1, 512, 'static']['tokens_per_second']:.0f}. "
-            f"One matrix product with a single row takes up to {one:.0f} microseconds there, and with two rows up to {two:.0f}.",
-            f"at most {max(left):.1f} MB more when the text was finished", f"needs up to {max(prompt):.0f} MB of temporary memory",
+            f"All matrix products of one step take {products[1]:.0f} ms with one row and {products[2]:.0f} ms with two",
+            f"on the CPU at most {left['cpu'][-1]:.1f} MB, and on the GPU at most {left['mps'][-2]:.0f} MB, with one exception of {left['mps'][-1]:.1f} MB", f"needs up to {max(prompt):.0f} MB of temporary memory",
             f"The dynamic cache needs up to {max(v for k, v in extra.items() if k[3] == 'dynamic'):.0f} MB more than its size", f"at most {max(v for k, v in extra.items() if k[3].startswith('static')):.0f} MB more.",
-            f"{above['none']:.0f} MB instead of {above['static']:.0f} MB in the largest case",
+            f"at most {above['none']:.0f} MB in the largest case, against {above['static']:.0f} MB with the static cache and {above['dynamic']:.0f} MB with the dynamic one. "
+            f"This is the trade: about three times the memory above the weights for {gain[big]['token']['ratio']:.0f} times the speed on the CPU.",
             f"therefore takes {100 * (cells['cpu', 1, 960, 'static']['token_ms'] / cells['cpu', 1, 32, 'static']['token_ms'] - 1):.0f}% longer on the CPU and "
             f"{100 * (cells['mps', 1, 960, 'static']['token_ms'] / cells['mps', 1, 32, 'static']['token_ms'] - 1):.0f}% longer on the GPU",
             f"Even in the smallest case this takes {cells['cpu', 1, 32, 'static']['token_ms']:.1f} ms on the CPU and {cells['mps', 1, 32, 'static']['token_ms']:.1f} ms on the GPU",
@@ -172,6 +208,13 @@ def numbers_in_the_text(data) -> dict[str, list[str]]:
             f"macOS {data['latency_environment']['environment']['macos']}, PyTorch {data['latency_environment']['environment']['packages']['torch']}",
             f"has an error of {tidy(whole['cpu'])} on both devices" if tidy(whole["cpu"]) == tidy(whole["mps"]) else "the two devices differ",
             f"All {len(data['memory']['runs'])} memory measurements", f"the median is {fits:.0f} ms for steps of the first kind and {needs:.0f} ms for the others",
+            f"For 4 x 512 both kinds of steps take {half_fits:.0f} ms there, and in the table above, {sum(f < 500 for f in half)} of the {len(half)} steps" if round(half_fits) == round(half_needs) else "they differ",
+            f"all products together take {products[2] - products[1]:.0f} ms longer. The whole step takes {cells['cpu', 2, 128, 'static']['token_ms'] - cells['cpu', 1, 128, 'static']['token_ms']:.0f} ms longer",
+            f"With the static cache, the first token is {late['static'][0]:.0f}% to {late['static'][-1]:.0f}% slower in {len(late['static'])} of 20 cells, "
+            f"and with the dynamic cache {late['dynamic'][0]:.0f}% to {late['dynamic'][-1]:.0f}% in {len(late['dynamic'])} of 20.",
+            f"The tenth step was already {100 * (tenth / first - 1):.0f}% slower than the first, although the text was only {100 * 9 / 961:.0f}% longer. "
+            f"Compared with the first step, the static cache would be {first / cells[(*big, 'static')]['token_ms']:.0f} times as fast and not {gain[big]['token']['ratio']:.0f} times.",
+            f"it grew by {left['mps'][-1]:.1f} MB more than the dynamic cache for 4 x 128", f"the dynamic cache for 1 x 512 holds {used['cpu', 1, 512, 'dynamic']['cache_allocated_bytes'] / MB:.0f} MB",
         ],
     }
 
