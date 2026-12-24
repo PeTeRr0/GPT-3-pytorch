@@ -67,6 +67,19 @@ def _usage() -> _Usage:
     return usage
 
 
+class _HeapStatistics(ctypes.Structure):
+    """``malloc_statistics_t`` of macOS."""
+
+    _fields_ = [("blocks_in_use", ctypes.c_uint), ("size_in_use", ctypes.c_size_t), ("max_size_in_use", ctypes.c_size_t), ("size_allocated", ctypes.c_size_t)]
+
+
+def bytes_in_use() -> int:
+    """All blocks that this process holds from the memory allocator of macOS, without the free ones that the allocator keeps."""
+    found = _HeapStatistics()
+    ctypes.CDLL(None).malloc_zone_statistics(None, ctypes.byref(found))
+    return found.size_in_use
+
+
 def footprint_mb() -> dict[str, float]:
     """The memory that macOS charges to this process ("Memory" in Activity Monitor): now, and the highest value since ``reset_peak``."""
     usage = _usage()

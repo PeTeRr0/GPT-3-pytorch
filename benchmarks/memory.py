@@ -1,4 +1,4 @@
-"""Memory of all methods, each in processes of their own, as described in docs/protocol.md.
+"""Memory of all methods, each in processes of their own, as described in docs/protocol.md and docs/protocol_addition.md.
 
     python -m benchmarks.memory --out artifacts/my-mac
 
@@ -12,7 +12,6 @@ import json
 import os
 import subprocess
 import sys
-from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,21 +23,22 @@ from gpt_inference.checkpoint import load_gpt2
 from gpt_inference.generate import next_logits
 
 from . import plan
-from .conditions import footprint_mb, reset_peak
+from .conditions import bytes_in_use, footprint_mb, reset_peak
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class HighestTensorMemory(TorchDispatchMode):
-    """Reads PyTorch's counter of the Apple GPU after every operation. The counter knows no peak of its own.
+class Highest(TorchDispatchMode):
+    """Reads a counter of memory in use after every operation, because neither counter knows its own peak: PyTorch's for the Apple GPU,
+    and that of the memory allocator for the CPU. Memory that one operation takes and returns inside itself is not seen."""
 
-    Memory that one operation takes and returns inside itself, such as attention scores, is not seen."""
-
-    peak = 0
+    def __init__(self, counter):
+        super().__init__()
+        self.counter, self.peak = counter, 0
 
     def __torch_dispatch__(self, func, types, args=(), kwargs=None):
         out = func(*args, **(kwargs or {}))
-        self.peak = max(self.peak, torch.mps.current_allocated_memory())
+        self.peak = max(self.peak, self.counter())
         return out
 
 
@@ -62,24 +62,25 @@ def worker(device: str, method: str, batch: int, prompt: int, folder: Path) -> N
                 after_prefill()
         return cache
 
-    text(12, 8)  # memory that every library takes once, at its first use
+    counter = torch.mps.current_allocated_memory if gpu else bytes_in_use
+    with Highest(counter):  # buffers and modules that the libraries, and the counting itself, take once and keep
+        text(prompt + 4, prompt)
     gc.collect()
     if gpu:
         torch.mps.empty_cache()
-        found["gpu_before_bytes"] = torch.mps.current_allocated_memory()
-    found["footprint_before_mb"] = round(footprint_mb()["now"], 1)
-    highest = HighestTensorMemory() if gpu else nullcontext()
+    highest = Highest(counter)
+    found |= {"before_bytes": counter(), "footprint_before_mb": round(footprint_mb()["now"], 1)}
 
     def read(phase: str) -> None:
         found[f"footprint_{phase}_peak_mb"] = round(footprint_mb()["peak"], 1)
         reset_peak()
-        if gpu:
-            found[f"gpu_{phase}_peak_bytes"], highest.peak = highest.peak, 0
+        found[f"{phase}_peak_bytes"], highest.peak = highest.peak, 0
 
     reset_peak()
     with highest:
         cache = text(prompt + plan.NEW_TOKENS, prompt, lambda: read("prefill"))
     read("decode")
+    found["after_bytes"] = counter()
     if gpu:
         found["gpu_driver_bytes"] = torch.mps.driver_allocated_memory()
     print(json.dumps({**found, "cache_used_bytes": cache.used_bytes if cache else 0, "cache_allocated_bytes": cache.allocated_bytes if cache else 0}), flush=True)
@@ -107,7 +108,8 @@ def run(out: Path, folder: Path, devices: tuple[str, ...]) -> None:
     for repeat, device, method, batch, prompt in planned(devices):
         runs.append({"repeat": repeat, **start_worker(device, method, batch, prompt, folder)})
         r = runs[-1]
-        print(f"repeat {repeat + 1}, {device}, {batch} x {prompt}, {method}: process {r['footprint_before_mb']:.0f} MB, prefill {r['footprint_prefill_peak_mb']:.0f}, decode {r['footprint_decode_peak_mb']:.0f}", flush=True)
+        print(f"repeat {repeat + 1}, {device}, {batch} x {prompt}, {method}: process {r['footprint_before_mb']:.0f} MB, prefill {r['footprint_prefill_peak_mb']:.0f}, decode {r['footprint_decode_peak_mb']:.0f}; "
+              f"in use +{(r['prefill_peak_bytes'] - r['before_bytes']) / 2**20:.0f}, +{(r['decode_peak_bytes'] - r['before_bytes']) / 2**20:.0f}, cache {r['cache_allocated_bytes'] / 2**20:.0f}", flush=True)
     target.write_text(json.dumps({**start, "environment": machine.environment(), "variables": {"MallocLargeCache": "0"}, "checkpoint": {"repo": hub.GPT2.repo, "revision": hub.GPT2.revision},
                                   "runs": runs}, indent=1) + "\n", encoding="utf-8")
 

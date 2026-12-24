@@ -170,6 +170,15 @@ def test_a_rejected_measurement_is_repeated_after_cooling_down(folder, monkeypat
     assert [first["accepted"], second["accepted"]] == [False, True] and [first["before"]["thermal"], second["before"]["thermal"]] == [0, 0]
 
 
+@pytest.fixture(scope="module")
+def medium(tmp_path_factory):
+    """Large enough for caches of many MB: 128 MB for the whole context and a batch of 4."""
+    pytest.importorskip("safetensors", reason='needs the "checkpoint" extra')
+    from .tiny_checkpoint import write
+
+    return write(tmp_path_factory.mktemp("medium"), GPTConfig(vocab_size=97, context=1024, width=512, depth=8, heads=8, mlp_width=512))
+
+
 macos = pytest.mark.skipif(sys.platform != "darwin", reason="the counters exist only on macOS")
 
 
@@ -187,14 +196,30 @@ def test_a_memory_measurement_names_every_kind_of_memory(folder, method):
 
 
 @macos
-def test_process_memory_shows_what_a_cache_reserves(tmp_path):
+def test_the_counter_of_the_cpu_sees_every_tensor():
+    before = conditions.bytes_in_use()
+    x = torch.ones(10 * 2**18)
+    with_x = conditions.bytes_in_use()
+    del x
+    assert with_x - before == pytest.approx(10 * 2**20, rel=0.02) and abs(conditions.bytes_in_use() - before) < 2**20
+
+
+@macos
+@pytest.mark.parametrize("method", [*METHODS, "static-full"])
+def test_memory_in_use_grows_by_the_cache(medium, method):
+    """At the end of the text, hardly anything but the cache may be left. Process memory does not show this: small tensors go into blocks that macOS
+    already keeps for the process."""
+    found = memory.start_worker("cpu", method, 4, 128, medium)
+    left = found["after_bytes"] - found["before_bytes"]
+    assert left == pytest.approx(found["cache_allocated_bytes"], abs=4 * 2**20)  # the libraries keep a few MB more for longer texts
+    assert min(found["prefill_peak_bytes"], found["decode_peak_bytes"]) > found["before_bytes"] and found["decode_peak_bytes"] >= found["after_bytes"] - 2**20
+
+
+@macos
+def test_process_memory_shows_what_a_cache_reserves(medium):
     """macOS keeps freed blocks for later. Then a cache of 128 MB seems to cost nothing, and no cache at all seems to cost most.
     MallocLargeCache=0 stops this. It is not documented, so this test has to notice if a later macOS ignores it."""
-    from .tiny_checkpoint import write
-
-    large = GPTConfig(vocab_size=97, context=1024, width=512, depth=8, heads=8, mlp_width=512)
-    write(tmp_path, large)
-    found = {m: memory.start_worker("cpu", m, 4, 128, tmp_path) for m in ("none", "static", "static-full")}
+    found = {m: memory.start_worker("cpu", m, 4, 128, medium) for m in ("none", "static", "static-full")}
     growth = {m: max(r["footprint_prefill_peak_mb"], r["footprint_decode_peak_mb"]) - r["footprint_before_mb"] for m, r in found.items()}
     before = [r["footprint_before_mb"] for r in found.values()]
     assert found["static-full"]["cache_allocated_bytes"] == 128 * 2**20 <= growth["static-full"] * 2**20 * 1.01
