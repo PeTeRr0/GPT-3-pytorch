@@ -22,7 +22,7 @@ from . import plan, stats
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "docs/results"
 PAGES = ("README.md", "docs/results/README.md")
-FILES = {"latency": "latency.jsonl", "latency_environment": "latency_environment.json", "memory": "memory.json", "parity": "parity.json", "rows": "rows.json"}
+FILES = {"latency": "latency.jsonl", "latency_environment": "latency_environment.json", "memory": "memory.json", "parity": "parity.json", "explain": "explain.json"}
 METHODS, DEVICES = plan.MAIN[0].methods, {"cpu": "CPU", "mps": "Apple GPU"}
 LABELS = plan.LABELS
 CELLS = [c for g in plan.MAIN for c in g.cells]
@@ -220,9 +220,20 @@ def missed_table(data: dict) -> str:
 
 
 def rows_table(data: dict) -> str:
-    found = data["rows"]["microseconds"]
+    found = data["explain"]["matrix_product_microseconds"]
     counts = list(next(iter(found.values())))
     return table(["One matrix product on the CPU, median in microseconds", *(f"{n} row" + "s" * (n != "1") for n in counts)], [[name, *(f"{statistics.median(r[n]):.0f}" for n in counts)] for name, r in found.items()])
+
+
+def faults_table(data: dict) -> str:
+    """Steps of the dynamic cache where the freed block has enough pages for the new tensor, against those where it has not."""
+    rows = []
+    for cell, found in data["explain"]["page_faults"].items():
+        shown = [cell, f"{4 * int(cell.split(' x ')[0]) * GPT2_SMALL.width * (found['dynamic'][0]['tokens']) / MB:.1f} MB"]
+        for steps in ([s for s in found["dynamic"] if not s["fits"]], [s for s in found["dynamic"] if s["fits"]], found["static"]):
+            shown.append(f"{statistics.median(s['faults'] for s in steps):,.0f} page faults, {statistics.median(s['ms'] for s in steps):.1f} ms")
+        rows.append(shown)
+    return table(["Batch x prompt", "One tensor of the cache", "Dynamic cache, the new tensor needs one page more", "Dynamic cache, the same number of pages", "Static cache"], rows)
 
 
 def rejected_table(data: dict) -> str:
@@ -293,7 +304,7 @@ def draw(data: dict, out: Path) -> list[str]:
             for m in METHODS:
                 y = [data["cells"][device, batch, p, m]["token_ms"] for p in prompts]
                 ax.plot(prompts, y, "-", color=COLOURS[m], linewidth=1.8, marker=MARKERS[m], markersize=6, markeredgecolor="white", label=LABELS[m])
-                ax.annotate(f"{y[-1]:.0f}" if y[-1] >= 10 else f"{y[-1]:.1f}", (prompts[-1], y[-1]), xytext=(8, 0), textcoords="offset points", va="center", fontsize=8.5, color=INK)
+                ax.annotate(f"{y[-1]:.0f}" if y[-1] >= 10 else f"{y[-1]:.1f}", (prompts[-1], y[-1]), xytext=(8, {"none": 0, "dynamic": 5, "static": -5}[m]), textcoords="offset points", va="center", fontsize=8.5, color=INK)
             ax.set_title(f"{name}, batch {batch}", fontsize=9.5, color=INK, loc="left")
             ax.set_xticks([32, 128, 256, 512, 960])
             ax.set_xlim(0, 1060)

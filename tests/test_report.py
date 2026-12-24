@@ -43,7 +43,8 @@ def results(tmp_path_factory):
                 runs.append(run)
     (out / "memory.json").write_text(json.dumps({"runs": runs}))
     shutil.copyfile(report.RESULTS / "parity.json", out / "parity.json")
-    (out / "rows.json").write_text(json.dumps({"microseconds": {"MLP": {"1": [40, 50, 60], "2": [250, 251, 252]}}}))
+    steps = [{"tokens": 964, "ms": 47.0, "faults": 10, "fits": True}, {"tokens": 965, "ms": 58.0, "faults": 17000, "fits": False}]
+    (out / "explain.json").write_text(json.dumps({"matrix_product_microseconds": {"MLP": {"1": [40, 50, 60], "2": [250, 251, 252]}}, "page_faults": {"4 x 960": {"dynamic": steps, "static": steps[:1]}}}))
     report.main(["--results", str(out)])
     return out
 
@@ -62,6 +63,7 @@ def test_every_table_is_written_from_the_raw_results(results):
     assert cells(report.TABLES["ratios"](data), "Apple GPU", "1 x 32")[2].startswith("1.60 (") and "faster" in cells(report.TABLES["ratios"](data), "Apple GPU", "1 x 32")[2]
     assert cells(report.TABLES["capacity"](data), "CPU", "1 x 32")[1] == "9%"
     assert cells(report.TABLES["rows"](data), "MLP") == ["50", "251"]
+    assert cells(report.TABLES["faults"](data), "4 x 960") == ["11.3 MB", "17,000 page faults, 58.0 ms", "10 page faults, 47.0 ms", "10 page faults, 47.0 ms"]
     assert cells(report.TABLES["memory"](data), "Apple GPU", "4 x 960", "Static cache") == ["288 MB", "288 MB", "295 MB, 7.0 MB", "291 MB, 3.0 MB"]
 
 
@@ -91,5 +93,5 @@ def test_own_results_name_what_they_take_from_the_published_ones(results, tmp_pa
     monkeypatch.setattr(report, "RESULTS", results)
     shutil.copyfile(results / "memory.json", tmp_path / "memory.json")
     report.main(["--results", str(tmp_path)])
-    assert (tmp_path / "tables.md").read_text().startswith("Not measured here, but taken from the published results: latency.jsonl, latency_environment.json, parity.json, rows.json.")
+    assert (tmp_path / "tables.md").read_text().startswith("Not measured here, but taken from the published results: latency.jsonl, latency_environment.json, parity.json, explain.json.")
     assert not (tmp_path / "figures.json").exists() and not (tmp_path / "latency.csv").exists()

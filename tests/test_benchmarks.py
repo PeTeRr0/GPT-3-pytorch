@@ -235,6 +235,19 @@ def test_process_memory_shows_what_a_cache_reserves(medium):
     assert growth["none"] < growth["static"] < growth["static-full"] / 2 and max(before) - min(before) < 10
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="needs the resource module")
+def test_the_pages_of_a_growing_tensor_are_calculated_right(monkeypatch):
+    """For a batch of 4, one more token means 12,288 bytes more for the keys of a layer, or three quarters of a page of macOS."""
+    from benchmarks import explain
+
+    from .tiny_checkpoint import LONG
+
+    monkeypatch.setattr(explain.resource, "getpagesize", lambda: 16384)
+    assert [explain.pages(GPT2_SMALL, 4, n) for n in range(963, 970)] == [723, 723, 724, 725, 726, 726, 727]
+    steps = explain.page_faults(GPT(LONG).eval(), "dynamic", 1, 8)
+    assert len(steps) == explain.STEPS - 4 and [s["tokens"] for s in steps] == list(range(13, 13 + len(steps))) and all(s["faults"] >= 0 for s in steps)
+
+
 # --- Statistics -------------------------------------------------------------------------------
 
 
