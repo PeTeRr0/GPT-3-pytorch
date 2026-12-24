@@ -1,5 +1,6 @@
 """The benchmark tools and their statistics. Speed itself is never tested."""
 import json
+import subprocess
 import sys
 
 import pytest
@@ -197,11 +198,19 @@ def test_a_memory_measurement_names_every_kind_of_memory(folder, method):
 
 @macos
 def test_the_counter_of_the_cpu_sees_every_tensor():
-    before = conditions.bytes_in_use()
-    x = torch.ones(10 * 2**18)
-    with_x = conditions.bytes_in_use()
-    del x
-    assert with_x - before == pytest.approx(10 * 2**20, rel=0.02) and abs(conditions.bytes_in_use() - before) < 2**20
+    """In a process of its own, because leftovers of other tests are freed at any time."""
+    code = """
+import torch
+from benchmarks.conditions import bytes_in_use
+torch.ones(10 * 2**18)  # the first large tensor starts PyTorch's threads, which take memory of their own
+before = bytes_in_use()
+x = torch.ones(10 * 2**18)
+with_x = bytes_in_use()
+del x
+print(with_x - before, bytes_in_use() - before)
+"""
+    grown, left = map(int, subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, cwd=latency.ROOT).stdout.split())
+    assert grown == pytest.approx(10 * 2**20, rel=0.02) and abs(left) < 2**20
 
 
 @macos
