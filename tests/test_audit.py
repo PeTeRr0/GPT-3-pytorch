@@ -24,7 +24,7 @@ FINDINGS = {  # line of the tool: how its value starts
     "spread at the start: tokens, positions": "27.7, 0.02",
     "probability outside the top 50, highest score 5": "98.2%",
     "probability outside the top 50, highest score 10": "26.6%",
-    "probability outside the top 50, highest score 15": "0.2%",
+    "probability outside the top 50, highest score 15": "0.244%",
     "the invalid tokens 999 and -5 of a vocabulary of 100 become": "99, 0",
     "two texts in one sequence, separator between them": "none",
     "the loss": "criterion = nn.CrossEntropyLoss(ignore_index=0)",

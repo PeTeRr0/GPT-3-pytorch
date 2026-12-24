@@ -107,13 +107,13 @@ def sampling_findings() -> None:
     report("the top-k filter", line)
     torch.manual_seed(1)
     for highest in (5, 10, 15):
-        scores = torch.randn(1, 100277) - 3
-        scores[0, torch.randperm(100277)[:50]] = torch.linspace(highest - 4, highest, 50)
+        scores = torch.randn(1, 100277, dtype=torch.float64) - 3
+        scores[0, torch.randperm(100277)[:50]] = torch.linspace(highest - 4, highest, 50, dtype=torch.float64)
         values, indices = torch.topk(scores, k=50)
         space = {"torch": torch, "next_token_logits": scores, "indices": indices, "values": values}
         exec(line, space)
         chance = torch.softmax(space["probs"], dim=-1)
-        report(f"probability outside the top 50, highest score {highest}", f"{1 - chance[0, indices[0]].sum():.1%}")
+        report(f"probability outside the top 50, highest score {highest}", f"{100 * (1 - chance[0, indices[0]].sum()):.3g}%")
     report("the returned text", next(x.strip() for x in text.splitlines() if "return tokenizer.decode" in x))
 
 

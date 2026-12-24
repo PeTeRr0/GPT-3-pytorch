@@ -4,16 +4,18 @@ from pathlib import Path
 
 import pytest
 import torch
-from safetensors.torch import save_file
 
-from gpt_inference import checkpoint, hub
-from gpt_inference.checkpoint import convert, load_gpt2, read_config
-from gpt_inference.config import GPT2_SMALL
-from gpt_inference.generate import METHODS, generate
-from gpt_inference.numerics import GRADIENT, OUTPUT, relative_error
+pytest.importorskip("safetensors", reason='needs the "checkpoint" extra')
+from safetensors.torch import save_file  # noqa: E402
 
-from .conftest import TINY
-from .reference import file_layout, hugging_face, reference_stages, same_weights, stages
+from gpt_inference import checkpoint, hub  # noqa: E402
+from gpt_inference.checkpoint import convert, load_gpt2, read_config  # noqa: E402
+from gpt_inference.config import GPT2_SMALL  # noqa: E402
+from gpt_inference.generate import METHODS, generate  # noqa: E402
+from gpt_inference.numerics import GRADIENT, OUTPUT, relative_error  # noqa: E402
+
+from .conftest import TINY  # noqa: E402
+from .reference import file_layout, hugging_face, reference_stages, same_weights, stages  # noqa: E402
 
 SETTINGS = {
     "model_type": "gpt2", "activation_function": "gelu_new", "vocab_size": 97, "n_positions": 32, "n_ctx": 32, "n_embd": 24, "n_layer": 3, "n_head": 4,

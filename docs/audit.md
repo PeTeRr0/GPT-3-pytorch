@@ -16,7 +16,7 @@ python tools/audit_original.py
 probs = torch.zeros_like(next_token_logits).scatter_(1, indices, values)
 ```
 
-After the softmax, 100,227 excluded tokens still have a weight of 1 each. With made-up scores whose highest value is 5, 10 and 15, they get 98.2%, 26.6% and 0.2% of the probability. The right share is 0%.
+After the softmax, 100,227 excluded tokens still have a weight of 1 each. With made-up scores whose highest value is 5, 10 and 15, they get 98.2%, 26.6% and 0.24% of the probability. The right share is 0%.
 
 The old README explains the unusable text with too little data and training. Both defects are at least as likely as a cause. This cannot be decided any more, because the weights were not saved.
 
