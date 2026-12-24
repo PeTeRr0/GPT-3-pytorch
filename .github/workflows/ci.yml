@@ -1,0 +1,64 @@
+name: CI
+
+on: # no schedule: this repository is an archive and is not maintained continuously
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  HF_HUB_OFFLINE: "1" # no test may download anything
+
+jobs:
+  core:
+    # Only what the model needs. Tests that need other packages are skipped here, with a reason.
+    name: Core install (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.16.0"
+          pip install ".[test]"
+      - name: Test
+        run: python -m pytest -q
+
+  full:
+    name: All extras, fixed versions (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest] # macos-latest is Apple Silicon
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tools/audit_original.py reads the first version from the history
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install the versions the results were made with
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.16.0"; fi
+          pip install -c constraints.txt -e ".[checkpoint,reference,report,test]" ruff
+      - name: Nothing may be skipped for a missing package
+        run: python -c "import matplotlib, safetensors, tokenizers, transformers"
+      - name: Lint
+        run: ruff check
+      - name: Test
+        run: python -m pytest -q
